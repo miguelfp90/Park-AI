@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hueco MVP</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" content="#2747ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hueco">
+<meta name="claude:search" content="Prototipo de app móvil de navegación para aparcar en el centro de Madrid, dentro de la M-30. Eliges destino, ves un mapa de calor de dificultad para aparcar por cuadrículas y calles, y la app compara ir directo y buscar sitio, aparcar más lejos y caminar, o un parking público. Incluye registro con etiqueta ambiental y un panel de administración con métricas, usuarios y simulador de ocupación. Parecido a Waze o Parkopedia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--brand:#2747ff;--brand-d:#1a33c9;--page:light-dark(#2747ff,#0c1352);
+--bg:light-dark(#ffffff,#15171c);--bg2:light-dark(#f3f4f7,#1e2128);--line:light-dark(#e2e4ea,#2c303a);
+--ink:light-dark(#12141a,#eef0f5);--mute:light-dark(#5d6371,#a2a8b6);
+--g:#17a34a;--y:#f29a0b;--r:#e3264b;--none:light-dark(#b9bcc4,#4a4f5a);
+--land:light-dark(#f1efe9,#1a1d23);--out:light-dark(#dedbd2,#111318);--street:light-dark(#ffffff,#3a3f4a);--case:light-dark(#d4d0c6,#23262d);
+--park:light-dark(#cfe6c2,#1d3325);--water:light-dark(#a8cdf1,#16304d);--label:light-dark(#3d4250,#c3c8d4);
+--shadow:0 6px 24px light-dark(rgba(20,25,40,.16),rgba(0,0,0,.5))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7f93ff;outline-offset:2px}
+.wrap{height:100%;display:flex;align-items:center;justify-content:center;gap:56px;padding:24px}
+aside{max-width:380px;color:#fff}
+aside h1{font-size:52px;font-weight:800;letter-spacing:-.02em}
+aside p{color:#dfe4ff;margin:14px 0}
+aside ol{padding-left:20px;color:#fff;margin:0 0 14px}
+aside li{margin:6px 0}
+aside small{color:#c3cbff;display:block;font-size:13px}
+aside b{color:#fff}
+.phone{position:relative;width:392px;height:min(848px,calc(100vh - 48px));border-radius:52px;border:12px solid #0b0d12;background:var(--bg);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);flex:none}
+@media(max-width:900px){aside{display:none}.wrap{padding:0}.phone{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg)}
+.scr.on{display:flex}
+/* login */
+#s-login{overflow:auto}
+.hero{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 34px) 24px 0}
+.hero h2{font-size:44px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+.hero p{margin:8px 0 0;color:#e2e7ff;font-size:16px}
+.hero>svg{display:block;width:100%;height:auto;margin-top:18px}
+.hero .logo{width:40px;height:40px}
+.form{padding:22px 24px 30px;display:grid;gap:16px}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+.inp{height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg2);padding:0 14px;font-size:16px;width:100%}
+.inp:focus{border-color:var(--brand);outline:none}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn{min-height:50px;border:0;border-radius:16px;background:var(--brand);color:#fff;font-weight:700;font-size:16px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.sec{background:var(--bg2);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--brand);min-height:44px}
+.btn.sm{min-height:40px;border-radius:12px;font-size:14px;padding:0 12px}
+.btn.danger{background:var(--r)}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:13px;color:var(--mute)}
+.err{color:var(--r);font-size:14px;font-weight:600;min-height:20px}
+/* map */
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;background:var(--out)}
+.top{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 14px);display:grid;gap:8px;z-index:3}
+.search{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:18px;box-shadow:var(--shadow);padding:6px 6px 6px 14px;height:56px}
+.search input{border:0;background:transparent;flex:1;font-size:16px;height:44px;outline:none}
+.logo{width:30px;height:30px;flex:none}
+.av{width:44px;height:44px;border-radius:14px;border:0;background:var(--brand);color:#fff;font-weight:800;font-family:Outfit;font-size:18px;flex:none}
+.sugg{background:var(--bg);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:none}
+.sugg.on{display:block}
+.sugg button{display:flex;width:100%;text-align:left;border:0;background:transparent;padding:10px 14px;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line)}
+.sugg button:last-child{border-bottom:0}
+.sugg b{font-weight:600;display:block;font-size:15px}
+.sugg span{font-size:13px;color:var(--mute)}
+.ic{width:32px;height:32px;border-radius:10px;background:var(--bg2);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--brand);flex:none;font-family:Outfit}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chip{flex:none;min-height:38px;border-radius:12px;border:0;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.12);padding:0 12px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:var(--bg)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.legend{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:6px 10px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.12);width:max-content}
+.fab{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 128px);z-index:2;display:grid;gap:8px}
+.fab button{width:46px;height:46px;border-radius:14px;border:0;background:var(--bg);box-shadow:var(--shadow);font-size:22px;font-weight:600;display:grid;place-items:center}
+.attr{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 128px);z-index:2;font-size:11px;color:var(--mute);background:color-mix(in srgb,var(--bg) 75%,transparent);padding:1px 6px;border-radius:6px}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);max-height:52%;overflow:auto;padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet h3{font-size:22px;font-weight:700}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+.zone{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;margin:12px 0;color:#fff}
+.zone big{font-family:Outfit;font-size:30px;font-weight:800;line-height:1}
+.zone div{font-size:14px;line-height:1.3}
+.zone.g{background:var(--g)}.zone.y{background:var(--y)}.zone.r{background:var(--r)}
+.ask{display:grid;gap:10px;margin-top:6px}
+.opt{border:2px solid var(--line);border-radius:18px;padding:12px 14px;margin:10px 0;background:var(--bg);width:100%;text-align:left;display:block}
+.opt.sel{border-color:var(--brand)}
+.opt.no{opacity:.6}
+.oh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.oh b{font-family:Outfit;font-size:18px;display:flex;align-items:center;gap:8px}
+.num{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:inline-grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.oh big{font-family:Outfit;font-size:28px;font-weight:800;white-space:nowrap}
+.oh big small{font-size:15px;font-weight:600}
+.opt p{margin:2px 0 8px;font-size:14px;color:var(--mute)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg2)}
+.bar i{display:block;height:100%}
+.steps{display:flex;align-items:stretch;gap:4px;margin-top:10px}
+.st{flex:1 1 0;display:flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--c) 13%,var(--bg));border-radius:12px;padding:7px}
+.st svg{width:30px;height:30px;flex:none;padding:5px;border-radius:9px;background:var(--c);color:#fff}
+.st b{font-family:Outfit;font-size:19px;line-height:1;display:block;white-space:nowrap}
+.st b small{font-size:12px;font-weight:600}
+.st span{font-size:12px;color:var(--mute);display:block;line-height:1.25;white-space:nowrap}
+.arr{align-self:center;color:var(--mute);font-weight:700;font-size:14px}
+.bar{height:6px!important;margin-top:2px}
+.bk{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.bk span{display:inline-flex;align-items:center;gap:5px}
+.bk .dot{border-radius:3px}
+.tag{display:inline-block;background:var(--brand);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;margin-bottom:6px}
+.tag.w{background:var(--r)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.row>*{flex:1 1 140px}
+.warn{background:color-mix(in srgb,var(--r) 12%,var(--bg));border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.info{background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.verdict{display:flex;gap:12px;align-items:center;border-radius:16px;padding:12px;margin:10px 0;font-size:14px;line-height:1.35;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.verdict b{font-family:Outfit,sans-serif;font-size:17px}
+.verdict .vi{flex:none;width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font:800 22px Outfit,sans-serif}
+.verdict .vi svg{width:26px;height:26px}
+.pop{position:absolute;z-index:3;background:var(--bg);border-radius:16px;box-shadow:var(--shadow);padding:10px;display:none;width:230px}
+.pop b{display:block;font-size:15px;margin:0 4px 6px}
+.pop .row{margin-top:4px}
+/* modal */
+.modal{position:absolute;inset:0;z-index:10;background:rgba(10,12,20,.45);display:none;align-items:flex-end}
+.modal.on{display:flex}
+.mbox{background:var(--bg);width:100%;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:88%;overflow:auto}
+.mbox h3{font-size:22px;margin-bottom:12px}
+input[type=range]{width:100%;accent-color:var(--brand);height:32px}
+.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;z-index:20;display:none;width:max-content;max-width:90%}
+/* admin */
+.ahead{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 0}
+.ahead .t{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ahead h2{font-size:28px;font-weight:800}
+.ahead button.x{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:12px;min-height:40px;padding:0 12px;font-weight:600;white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-top:14px}
+.tabs button{flex:1;border:0;background:transparent;color:#dfe4ff;font-weight:600;min-height:44px;border-bottom:3px solid transparent}
+.tabs button.on{color:#fff;border-bottom-color:#fff}
+.abody{flex:1;overflow:auto;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--bg2);border-radius:16px;padding:12px}
+.kpi big{font-family:Outfit;font-size:34px;font-weight:800;display:block;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.hi{background:var(--brand);color:#fff}.kpi.hi span{color:#dfe4ff}
+.sec{margin-top:22px}
+.sec h3{font-size:18px;margin-bottom:10px}
+.hb{display:grid;grid-template-columns:110px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hb .tr{background:var(--bg2);border-radius:6px;height:14px;overflow:hidden}
+.hb .tr i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.hb em{font-style:normal;text-align:right;font-weight:700}
+.ul{display:grid;gap:8px}
+.uc{background:var(--bg2);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.uc b{font-size:15px}
+.uc span{font-size:13px;color:var(--mute);display:block}
+.uc .row{margin:0;gap:6px;flex-wrap:nowrap}
+.uc .row>*{flex:none}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.sw input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand)}
+.evc{background:var(--bg2);border-radius:14px;padding:10px 12px;margin:8px 0}
+.evc .sw{border:0;min-height:40px}
+.ovl{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg2);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--brand);color:#fff;font-family:Outfit;font-size:22px;z-index:30}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside>
+<h1>Hueco</h1>
+<p>Prototipo para socios: navegación que te dice, antes de salir, si vas a encontrar sitio en la calle y cuánto te ahorras aparcando un poco antes y caminando.</p>
+<ol>
+<li>Regístrate con un nombre y la etiqueta de tu coche.</li>
+<li>Busca un destino, por ejemplo «Gran Vía» o «Bernabéu».</li>
+<li>Responde si vas a aparcar en la calle y compara las tres opciones.</li>
+<li>Entra con el usuario <b>admin</b> para ver métricas y simular escenarios: partidos, conciertos, horas punta.</li>
+</ol>
+<small>Zona piloto: Madrid interior M‑30. Calles, parkings y lugares: © colaboradores de OpenStreetMap (ODbL). La ocupación es un modelo simulado, ajustable desde el panel admin. La normativa de la zona de bajas emisiones está simplificada.</small>
+</aside>
+<div class="phone" id="phone">
+<div class="loading" id="loading">Cargando el mapa de Madrid…</div>
+
+<!-- LOGIN -->
+<section class="scr" id="s-login">
+<div class="hero">
+<h2><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#fff"/><rect x="5" y="9" width="7" height="14" rx="2.5" fill="#2747ff"/><rect x="20" y="9" width="7" height="14" rx="2.5" fill="#2747ff"/><rect x="13.5" y="10" width="5" height="12" rx="2" fill="none" stroke="#17a34a" stroke-width="2" stroke-dasharray="2.2 1.6"/></svg>Hueco</h2>
+<p>Llega, aparca, camina. Sin dar vueltas.</p>
+<svg viewBox="0 0 360 190" role="img" aria-label="Calle vista desde arriba con coches aparcados y un hueco libre señalado">
+<defs><linearGradient id="asf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f3a"/><stop offset="1" stop-color="#1d2029"/></linearGradient></defs>
+<rect x="0" y="20" width="360" height="62" fill="#c9ccd6"/>
+<rect x="0" y="78" width="360" height="6" fill="#9aa0ad"/>
+<rect x="0" y="84" width="360" height="106" fill="url(#asf)"/>
+<g stroke="#fff" stroke-width="3" stroke-dasharray="18 14" opacity=".75"><line x1="0" y1="150" x2="360" y2="150"/></g>
+<g stroke="#fff" opacity=".35" stroke-width="2"><line x1="0" y1="128" x2="360" y2="128"/></g>
+<g>
+<g transform="translate(6,90)"><rect width="74" height="34" rx="10" fill="#e3264b"/><rect x="46" y="5" width="16" height="24" rx="4" fill="#ffffff" opacity=".55"/><rect x="10" y="6" width="12" height="22" rx="3" fill="#000" opacity=".2"/></g>
+<g transform="translate(88,90)"><rect width="70" height="34" rx="10" fill="#f6f6f8"/><rect x="44" y="5" width="16" height="24" rx="4" fill="#2747ff" opacity=".35"/><rect x="10" y="6" width="12" height="22" rx="3" fill="#000" opacity=".12"/></g>
+<rect x="166" y="90" width="80" height="34" rx="10" fill="none" stroke="#3ce07a" stroke-width="3" stroke-dasharray="7 5"/>
+<g transform="translate(254,90)"><rect width="74" height="34" rx="10" fill="#f29a0b"/><rect x="46" y="5" width="16" height="24" rx="4" fill="#fff" opacity=".55"/><rect x="10" y="6" width="12" height="22" rx="3" fill="#000" opacity=".2"/></g>
+<g transform="translate(336,90)"><rect width="74" height="34" rx="10" fill="#5b6273"/></g>
+<g transform="translate(40,156)"><rect width="76" height="30" rx="10" fill="#2747ff"/><rect x="50" y="5" width="15" height="20" rx="4" fill="#fff" opacity=".5"/></g>
+</g>
+<g transform="translate(206,18)"><path d="M0 52c-4-9-18-20-18-33a18 18 0 0 1 36 0c0 13-14 24-18 33z" fill="#fff"/><circle cy="19" r="8" fill="#17a34a"/></g>
+<text x="206" y="116" text-anchor="middle" fill="#3ce07a" font-family="Outfit" font-weight="700" font-size="15">libre</text>
+</svg>
+</div>
+<form class="form" id="f-login" autocomplete="off">
+<label class="f" for="l-pick" id="l-pickw">Entrar rápido
+<select class="inp" id="l-pick"><option value="">Elige un usuario ya creado…</option></select></label>
+<label class="f" for="l-name"><span id="l-namet">Nombre de usuario</span>
+<input class="inp" id="l-name" maxlength="24" placeholder="Por ejemplo, lucia_m" autocomplete="off"></label>
+<div class="f" id="l-extra">
+<div class="f"><span style="font-weight:600;font-size:14px">Etiqueta ambiental del coche</span>
+<div class="seg" id="l-label"></div></div>
+<div class="f" style="margin-top:14px"><span style="font-weight:600;font-size:14px">¿Eres residente en el Distrito Centro?</span>
+<div class="seg" id="l-res"><button type="button" data-v="0" class="on">No</button><button type="button" data-v="1">Sí</button></div></div>
+</div>
+<label class="f" for="l-pin" id="l-pinw" style="display:none">PIN de administrador
+<input class="inp" id="l-pin" type="password" inputmode="numeric" maxlength="8"></label>
+<div class="err" id="l-err"></div>
+<button class="btn" type="submit">Empezar</button>
+<p class="note" id="l-mode">Solo pedimos un nombre: es un prototipo.</p>
+</form>
+</section>
+
+<!-- MAP -->
+<section class="scr" id="s-map">
+<canvas id="map" aria-label="Mapa de Madrid con dificultad de aparcamiento"></canvas>
+<div class="top">
+<div class="search">
+<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#2747ff"/><rect x="5" y="9" width="7" height="14" rx="2.5" fill="#fff"/><rect x="20" y="9" width="7" height="14" rx="2.5" fill="#fff"/><rect x="13.5" y="10" width="5" height="12" rx="2" fill="none" stroke="#3ce07a" stroke-width="2" stroke-dasharray="2.2 1.6"/></svg>
+<input id="q" placeholder="¿A dónde vas?" aria-label="Buscar destino" autocomplete="off">
+<button class="av" id="me" aria-label="Perfil">?</button>
+</div>
+<div class="sugg" id="sugg"></div>
+<div class="chips" id="chips"></div>
+</div>
+<div class="fab" id="fab"><button data-z="1" aria-label="Acercar">+</button><button data-z="-1" aria-label="Alejar">−</button><button data-z="0" aria-label="Centrar en mi ubicación"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+<div class="attr" id="attr">© OpenStreetMap · ocupación simulada</div>
+<div class="pop" id="pop"></div>
+<div class="sheet" id="sheet"></div>
+</section>
+
+<!-- ADMIN -->
+<section class="scr" id="s-admin">
+<div class="ahead"><div class="t"><h2>Panel admin</h2><div class="row" style="margin:0;flex-wrap:nowrap"><button class="x" id="a-map">Ver mapa</button><button class="x" id="a-out">Salir</button></div></div>
+<div class="tabs" id="a-tabs"><button data-t="m" class="on">Métricas</button><button data-t="u">Usuarios</button><button data-t="s">Simulador</button></div></div>
+<div class="abody" id="a-body"></div>
+</section>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+</div>
+</div>
+<script src="data.js"></script>
+<script src="data2.js"></script>
+<script src="data3.js"></script>
+<script>
+if (!window.MAPDATA) document.getElementById('loading').innerHTML = '<div style="max-width:300px;text-align:center;padding:20px;font-size:18px;line-height:1.35">No se han podido cargar los datos del mapa.<br><span style="font-family:Inter,sans-serif;font-size:15px;opacity:.85">Abre la app desde su enlace publicado. Si abres el archivo index.html suelto, el navegador bloquea los datos.</span></div>';
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmtMin = m => m < 1 ? '<1' : Math.round(m);
+const DAYS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const LABELS = [{v:'0',t:'Cero'},{v:'ECO',t:'ECO'},{v:'C',t:'C'},{v:'B',t:'B'},{v:'A',t:'Sin etiqueta'}];
+/* MVP: la cuenta "admin" entra sin PIN (decisión del propietario para la demo) */
+const D = window.MAPDATA;
+
+/* ---------- geometry ---------- */
+const LAT0 = 40.4168, LON0 = -3.7038, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110950;
+const toW = (lat, lon) => [(lon - LON0) * KX, -(lat - LAT0) * KY];
+const toLL = (x, y) => [LAT0 - y / KY, LON0 + x / KX];
+const B0 = D.base[0], B1 = D.base[1];
+const NN = D.nodes.length / 2, WX = new Float32Array(NN), WY = new Float32Array(NN);
+for (let i = 0; i < NN; i++) { const w = toW((B0 + D.nodes[2*i]) / 1e5, (B1 + D.nodes[2*i+1]) / 1e5); WX[i] = w[0]; WY[i] = w[1]; }
+const llIdx = (a, i) => toW((B0 + a[i]) / 1e5, (B1 + a[i+1]) / 1e5);
+const flat = a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push(llIdx(a, i)); return r; };
+const parks = D.parks.map(flat), water = D.water.map(flat), rivers = D.rivers.map(flat);
+const ways = D.ways.map(w => ({n: w[0], c: w[1], o: w[2], t: w[3], nd: w.slice(4)}));
+const M30 = [[40.4790,-3.7150],[40.4810,-3.6950],[40.4745,-3.6760],[40.4590,-3.6640],[40.4400,-3.6600],[40.4200,-3.6610],[40.4040,-3.6650],[40.3920,-3.6800],[40.3875,-3.6980],[40.3915,-3.7165],[40.4100,-3.7240],[40.4300,-3.7235],[40.4520,-3.7285],[40.4700,-3.7240]].map(p => toW(p[0], p[1]));
+const ZBE = [[40.4302,-3.7143],[40.4289,-3.7020],[40.4277,-3.6955],[40.4252,-3.6903],[40.4193,-3.6931],[40.4152,-3.6941],[40.4075,-3.6918],[40.4046,-3.7025],[40.4063,-3.7110],[40.4090,-3.7185],[40.4190,-3.7215],[40.4245,-3.7185],[40.4290,-3.7160]].map(p => toW(p[0], p[1]));
+const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+
+/* ---------- graph ---------- */
+const SPD = [55, 32, 28, 24, 18, 10, 0];
+const WALK = 1.3; // m/s
+const nodeName = new Int32Array(NN).fill(-1), parkable = new Uint8Array(NN);
+const ce = [], we = [], edgeName = new Map(), edgeWay = new Map();
+ways.forEach((w, wi) => { w.len = 0;
+  for (let k = 0; k < w.nd.length - 1; k++) {
+    const a = w.nd[k], b = w.nd[k+1], L = dist(WX[a], WY[a], WX[b], WY[b]); w.len += L;
+    if (w.c <= 5) { const t = L / (SPD[w.c] / 3.6); if (w.o >= 0) ce.push(a, b, t); if (w.o <= 0) ce.push(b, a, t); }
+    edgeWay.set(a * NN + b, wi); edgeWay.set(b * NN + a, wi);
+    if (D.names[w.n]) { edgeName.set(a * NN + b, w.n); edgeName.set(b * NN + a, w.n); }
+    if (w.c >= 1 && !w.t) { we.push(a, b, L / WALK, b, a, L / WALK); }
+  }
+  for (const n of w.nd) { if (D.names[w.n] && (nodeName[n] < 0 || w.c >= 2)) nodeName[n] = w.n; if (w.c >= 2 && w.c <= 5) parkable[n] = 1; }
+});
+/* ---------- plazas reales del SER (datos.madrid.es): plazas por tramo de calle ---------- */
+const D3 = window.MAPDATA3 || null;
+for (const w of ways) { w.pv = w.pa = w.po = w.pb = 0; }
+if (D3) for (let i = 0; i < D3.ser.length; i += 5) { const w = ways[D3.ser[i]]; if (!w) continue; w.pv = D3.ser[i+1]; w.pa = D3.ser[i+2]; w.po = D3.ser[i+3]; w.pb = D3.ser[i+4]; }
+const plz = w => w.pv + w.pa + w.po, vis = w => w.pa + w.po; // vis: azul y otras de rotación (sin límite de residente)
+/* por nodo: la calle con más plazas que sale de él */
+const nBest = new Int32Array(NN).fill(-1);
+ways.forEach((w, wi) => { if (w.c < 1 || w.c > 5 || plz(w) < 3) return; for (const n of w.nd) { const b = nBest[n]; if (b < 0 || plz(ways[b]) < plz(w)) nBest[n] = wi; } });
+const serOn = () => !!D3 && Store.conf.sources.ser !== false;
+/* reparto de una calle: texto corto */
+function plazasTxt(w) {
+  if (!w) return '';
+  const t = plz(w); if (t < 2) return 'Sin plazas de aparcamiento en esta calle';
+  const parts = []; if (w.pa) parts.push(w.pa + ' azules'); if (w.pv) parts.push(w.pv + ' verdes'); if (w.po) parts.push(w.po + ' de rotación');
+  return t + ' plazas SER · ' + parts.join(', ') + (w.pb > t / 2 ? ' · en batería' : '');
+}
+/* nombre de la calle por la que se llega a un nodo (evita el error de los cruces) */
+const arriveName = (prev, n) => { const p = prev[n]; const k = p >= 0 ? edgeName.get(p * NN + n) : undefined; return k != null ? D.names[k] : nodeName[n] >= 0 ? D.names[nodeName[n]] : 'una calle cercana'; };
+/* calle más cercana a un punto, por distancia al tramo */
+function streetAt(x, y) {
+  let best = null, bd = Infinity;
+  for (const n of nearestK(x, y, () => true, 6)) for (const G of [CAR, WLK]) for (let e = G.start[n]; e < G.start[n+1]; e++) {
+    const m = G.to[e], k = edgeName.get(n * NN + m); if (k == null) continue;
+    const ax = WX[n], ay = WY[n], dx = WX[m] - ax, dy = WY[m] - ay, L2 = dx * dx + dy * dy || 1, t = clamp(((x - ax) * dx + (y - ay) * dy) / L2, 0, 1), d = dist(x, y, ax + t * dx, ay + t * dy);
+    if (d < bd) { bd = d; best = D.names[k]; }
+  }
+  return best;
+}
+/* tramo de calle con coche más cercano (para saber sus plazas) */
+function wayAt(x, y, maxD = 40, prefer) {
+  // prefer: nombre buscado (p. ej. "Calle de Francisco Silvela, 40"): si hay un tramo con ese nombre cerca, gana aunque otro esté más pegado
+  const pn = prefer ? norm(prefer.replace(/,\s*\d+.*$/, '')) : null;
+  let best = null, bd = maxD, bestP = null, bdP = 70;
+  for (const n of nearestK(x, y, () => true, 12)) for (let e = CAR.start[n]; e < CAR.start[n+1]; e++) {
+    const m = CAR.to[e], wi = edgeWay.get(n * NN + m); if (wi == null) continue;
+    const ax = WX[n], ay = WY[n], dx = WX[m] - ax, dy = WY[m] - ay, L2 = dx * dx + dy * dy || 1, t = clamp(((x - ax) * dx + (y - ay) * dy) / L2, 0, 1), d = dist(x, y, ax + t * dx, ay + t * dy);
+    if (d < bd) { bd = d; best = ways[wi]; }
+    if (pn && d < bdP && D.names[ways[wi].n] && norm(D.names[ways[wi].n]) === pn) { bdP = d; bestP = ways[wi]; }
+  }
+  return bestP || best;
+}
+function csr(e) {
+  const m = e.length / 3, start = new Int32Array(NN + 1);
+  for (let i = 0; i < m; i++) start[e[3*i] + 1]++;
+  for (let i = 0; i < NN; i++) start[i+1] += start[i];
+  const to = new Int32Array(m), wt = new Float32Array(m), pos = start.slice(0, NN);
+  for (let i = 0; i < m; i++) { const p = pos[e[3*i]]++; to[p] = e[3*i+1]; wt[p] = e[3*i+2]; }
+  return {start, to, wt};
+}
+const CAR = csr(ce), WLK = csr(we);
+const carIn = new Uint8Array(NN); for (let i = 0; i < CAR.to.length; i++) carIn[CAR.to[i]] = 1;
+const carOK = i => CAR.start[i+1] > CAR.start[i] && carIn[i];
+const walkOK = i => WLK.start[i+1] > WLK.start[i];
+function dijkstra(G, src, limit = Infinity) {
+  const d = new Float64Array(NN).fill(Infinity), prev = new Int32Array(NN).fill(-1);
+  let hn = new Int32Array(4096), hd = new Float64Array(4096), size = 0;
+  const push = (n, v) => {
+    if (size === hn.length) { const a = new Int32Array(size * 2); a.set(hn); hn = a; const b = new Float64Array(size * 2); b.set(hd); hd = b; }
+    let i = size++;
+    while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= v) break; hn[i] = hn[p]; hd[i] = hd[p]; i = p; }
+    hn[i] = n; hd[i] = v;
+  };
+  const pop = () => {
+    const n = hn[0]; size--;
+    if (size > 0) { const ln = hn[size], ld = hd[size]; let i = 0;
+      for (;;) { let c = 2*i + 1; if (c >= size) break; if (c + 1 < size && hd[c+1] < hd[c]) c++; if (hd[c] >= ld) break; hn[i] = hn[c]; hd[i] = hd[c]; i = c; }
+      hn[i] = ln; hd[i] = ld; }
+    return n;
+  };
+  d[src] = 0; push(src, 0);
+  while (size) {
+    const dv = hd[0], u = pop();
+    if (dv > d[u]) continue; if (dv > limit) break;
+    for (let e = G.start[u]; e < G.start[u+1]; e++) { const v = G.to[e], nd = dv + G.wt[e]; if (nd < d[v]) { d[v] = nd; prev[v] = u; push(v, nd); } }
+  }
+  return {d, prev};
+}
+const path = (prev, t) => { const p = []; for (let n = t; n >= 0 && p.length < 50000; n = prev[n]) p.push(n); return p; };
+
+/* spatial index */
+const BK = 120, bucket = new Map();
+for (let i = 0; i < NN; i++) { const k = Math.floor(WX[i] / BK) * 100000 + Math.floor(WY[i] / BK); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
+function nearestK(x, y, ok, K = 1, maxR = 8) {
+  const bx = Math.floor(x / BK), by = Math.floor(y / BK), found = [];
+  for (let r = 0; r <= maxR; r++) {
+    for (let i = bx - r; i <= bx + r; i++) for (let j = by - r; j <= by + r; j++) {
+      if (Math.max(Math.abs(i - bx), Math.abs(j - by)) !== r) continue;
+      const a = bucket.get(i * 100000 + j); if (!a) continue;
+      for (const n of a) if (ok(n)) found.push([dist(x, y, WX[n], WY[n]), n]);
+    }
+    if (found.length >= K && r >= 1) break;
+  }
+  return found.sort((a, b) => a[0] - b[0]).slice(0, K).map(f => f[1]);
+}
+
+/* ---------- places ---------- */
+const barrios = D.barrios.map(b => { const w = llIdx(b, 0); return {x: w[0], y: w[1], n: b[2], l: b[3]}; });
+const B10 = barrios.filter(b => b.l === 10), B9 = barrios.filter(b => b.l === 9);
+/* contornos oficiales de barrio (OSM): prueba punto-en-polígono sobre el conjunto de tramos del contorno */
+const D2 = window.MAPDATA2 || {addr: [], bpoly: []};
+const BPOLY = D2.bpoly.map(b => { const segs = b.slice(1).map(flat); let a = Infinity, c = Infinity, d = -Infinity, e = -Infinity;
+  for (const s of segs) for (const [x, y] of s) { a = Math.min(a, x); c = Math.min(c, y); d = Math.max(d, x); e = Math.max(e, y); } return {n: b[0], segs, bb: [a, c, d, e]}; });
+function barrioAt(x, y) {
+  for (const b of BPOLY) { if (x < b.bb[0] || x > b.bb[2] || y < b.bb[1] || y > b.bb[3]) continue; let ins = false;
+    for (const s of b.segs) for (let i = 1; i < s.length; i++) { const [xi, yi] = s[i], [xj, yj] = s[i-1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; }
+    if (ins) return b.n; }
+  const nb = nearestOf(B10, x, y); return nb ? nb.n : '—';
+}
+const nearestOf = (L, x, y) => { let best = null, bd = Infinity; for (const b of L) { const d = dist(x, y, b.x, b.y); if (d < bd) { bd = d; best = b; } } return best; };
+const parkings = D.parkings.map(p => { const w = llIdx(p, 0); return {x: w[0], y: w[1], n: p[2], cap: p[3]}; }).filter(p => inPoly(p.x, p.y, M30));
+for (const p of parkings) { p.cn = nearestK(p.x, p.y, carOK)[0]; p.wn = nearestK(p.x, p.y, walkOK)[0]; }
+const places = [];
+for (const p of D.pois) { const w = llIdx(p, 0); places.push({n: p[2], k: p[3], x: w[0], y: w[1]}); }
+for (const p of parkings) places.push({n: p.n, k: 'parking', x: p.x, y: p.y});
+{ const seen = new Set();
+  for (const w of ways) { const nm = D.names[w.n]; if (!nm || seen.has(nm) || w.c === 0 || /^M-|^A-/.test(nm)) continue; seen.add(nm); const m = w.nd[w.nd.length >> 1]; places.push({n: nm, k: 'calle', x: WX[m], y: WY[m]}); } }
+for (const p of places) p.s = norm(p.n);
+const QUICK = [{n:'Gran Vía',lat:40.4199,lon:-3.7059},{n:'Estadio Bernabéu',lat:40.45306,lon:-3.68835},{n:'WiZink Center',lat:40.42389,lon:-3.67194},{n:'Malasaña',lat:40.4267,lon:-3.7045},{n:'Atocha',lat:40.4066,lon:-3.6906}];
+const HOME = {n: 'Tu ubicación (simulada) · Cuzco', lat: 40.4593, lon: -3.6902};
+
+/* ---------- grid & model ---------- */
+const CS = 250;
+let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+for (const [x, y] of M30) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+const GC = Math.ceil((maxX - minX) / CS), GR = Math.ceil((maxY - minY) / CS);
+const cells = [];
+for (let j = 0; j < GR; j++) for (let i = 0; i < GC; i++) {
+  const x = minX + (i + .5) * CS, y = minY + (j + .5) * CS;
+  cells.push({i, j, x, y, inside: inPoly(x, y, M30), len: 0, dens: 0, pl: 0, az: 0});
+}
+const cellAt = (x, y) => { const i = Math.floor((x - minX) / CS), j = Math.floor((y - minY) / CS); return i < 0 || j < 0 || i >= GC || j >= GR ? null : cells[j * GC + i]; };
+for (const w of ways) if (w.c >= 2 && w.c <= 5) for (let k = 0; k < w.nd.length - 1; k++) { const a = w.nd[k], b = w.nd[k+1]; const c = cellAt((WX[a] + WX[b]) / 2, (WY[a] + WY[b]) / 2); if (c) c.len += dist(WX[a], WY[a], WX[b], WY[b]); }
+/* plazas SER por celda, repartidas por longitud de tramo */
+for (const w of ways) { const t = plz(w); if (!t || !w.len) continue;
+  for (let k = 0; k < w.nd.length - 1; k++) { const a = w.nd[k], b = w.nd[k+1], c = cellAt((WX[a] + WX[b]) / 2, (WY[a] + WY[b]) / 2); if (!c) continue; const r = dist(WX[a], WY[a], WX[b], WY[b]) / w.len; c.pl += t * r; c.az += vis(w) * r; } }
+/* densidad típica de plazas por metro, para colorear cada calle frente a su zona */
+const DREF = (() => { const a = ways.filter(w => plz(w) >= 2 && w.len > 20).map(w => plz(w) / w.len).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : .2; })();
+for (let i = 0; i < D.density.length; i += 3) { const w = toW(D.density[i] / 1000 + .0005, D.density[i+1] / 1000 + .0005); const c = cellAt(w[0], w[1]); if (c) c.dens += D.density[i+2]; }
+const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+{ let md = 1, ml = 1; for (const c of cells) if (c.inside) { md = Math.max(md, c.dens); ml = Math.max(ml, c.len); }
+  for (const c of cells) {
+    const dn = Math.log1p(c.dens) / Math.log1p(md), ln = c.len / ml, cent = Math.exp(-dist(c.x, c.y, 0, 0) / 2300);
+    c.p = clamp(.45 * cent + .55 * dn, 0, 1);
+    c.lnSer = Math.min(1, c.pl / 260); c.azs = c.pl ? c.az / c.pl : 0;
+    c.base = clamp(.70 + .30 * c.p ** .7 - .05 * ln + (hash(c.i, c.j) - .5) * .05, .5, .985);
+    c.zbe = inPoly(c.x, c.y, ZBE);
+    const d9 = nearestOf(B9, c.x, c.y);
+    c.barrio = c.inside ? barrioAt(c.x, c.y) : '—'; c.distrito = d9 ? d9.n : '';
+  } }
+const barrioNames = [...new Set(cells.filter(c => c.inside).map(c => c.barrio))].sort((a, b) => a.localeCompare(b, 'es'));
+const PROF = {
+  wk: [1.25,1.25,1.25,1.25,1.25,1.25,1.25,1.3,1.55,1.55,1.7,1.7,1.7,1.7,1.4,1.4,1.6,1.6,1.6,1.6,1.35,1.35,1.35,1.25],
+  sa: [1.5,1.5,1.5,1.1,1.1,1.1,1.1,1.1,1.1,1.3,1.3,1.3,1.65,1.65,1.65,1.65,1.4,1.4,1.7,1.7,1.7,1.7,1.7,1.7],
+  su: [1.4,1.4,1.4,1.05,1.05,1.05,1.05,1.05,1.05,1.05,1.05,1.5,1.5,1.5,1.5,1.5,1.25,1.25,1.25,1.25,1.15,1.15,1.15,1.15]};
+const traffic = (h, day) => { const hh = Math.floor(h); if (day < 5) return (hh >= 8 && hh < 10) || (hh >= 18 && hh < 20) ? .62 : hh >= 10 && hh < 18 ? .78 : hh >= 7 && hh < 22 ? .85 : 1; return hh >= 11 && hh < 22 ? .82 : 1; };
+/* incertidumbre: la búsqueda en zona roja puede alargarse mucho más que la media; se penaliza en la recomendación */
+const SPREAD = [.3, .6, 1];
+const worstSearch = s => s * (1 + SPREAD[bucketOf(s)]);
+const risk = s => .4 * (worstSearch(s) - s);
+const searchMin = f => Math.min(40, .5 / Math.max(f, .0125));
+const bucketOf = s => s < 4.5 ? 0 : s < 12.5 ? 1 : 2;
+const BNAME = ['Fácil', 'Media', 'Difícil'], BCLS = ['g', 'y', 'r'];
+
+/* ---------- state ---------- */
+const DEFAULT_CFG = () => ({adj: 0, sources: {ser: true, scouts: true, community: true}, overrides: {}, forceTime: {on: false, day: 4, hour: 19},
+  events: [{id:'bernabeu',name:'Partido en el Bernabéu',lat:40.45306,lon:-3.68835,r:1500,k:3.6,on:false},
+           {id:'wizink',name:'Concierto en WiZink Center',lat:40.42389,lon:-3.67194,r:900,k:1.6,on:false},
+           {id:'navidad',name:'Compras navideñas Sol y Gran Vía',lat:40.4180,lon:-3.7050,r:1100,k:.8,on:true}]});
+const now = new Date();
+const S = {me: null, day: (now.getDay() + 6) % 7, hour: now.getHours() + (now.getMinutes() >= 30 ? .5 : 0), heat: true, showPk: true,
+  origin: {...HOME, ...(() => { const w = toW(HOME.lat, HOME.lon); return {x: w[0], y: w[1]}; })()}, dest: null, step: 'home', plan: null, sel: null, intent: 'park', nav: null, admTab: 'm'};
+
+/* ---------- storage: shared db when available, browser storage otherwise ---------- */
+const Store = {users: {}, cfg: null, reports: [], db: null, subs: new Set(),
+  load() { try { const j = JSON.parse(localStorage.getItem('hueco.v1') || '{}'); this.users = j.users || {}; this.cfg = j.cfg || null; this.reports = j.reports || []; } catch (e) {} },
+  saveLocal() { if (this.db) return; try { localStorage.setItem('hueco.v1', JSON.stringify({users: this.users, cfg: this.cfg, reports: this.reports.slice(-300)})); } catch (e) {} },
+  emit() { for (const f of this.subs) f(); },
+  async write(p, v) { if (!this.db) return; try { await this.db.doc(p).set(v); } catch (e) { toast('No se pudo guardar en la base compartida'); } },
+  putUser(u) { this.users[u.id] = u; this.saveLocal(); this.write('users/' + u.id, u); this.emit(); },
+  async delUser(id) { delete this.users[id]; this.saveLocal(); if (this.db) { try { await this.db.doc('users/' + id).delete(); } catch (e) { toast('No se pudo borrar'); } } this.emit(); },
+  putCfg(c) { this.cfg = c; this.saveLocal(); this.write('config/sim', c); this.emit(); },
+  addReport(r) { this.reports.push(r); this.saveLocal(); this.write('reports/' + r.id, r); this.emit(); },
+  get conf() { return this.cfg || DEFAULT_CFG(); }
+};
+Store.load();
+const meUser = () => S.me && S.me !== 'admin' ? Store.users[S.me] : null;
+const userPatch = f => { const u = meUser(); if (!u) return; const c = JSON.parse(JSON.stringify(u)); f(c); c.lastSeen = Date.now(); Store.putUser(c); };
+
+/* ---------- model per cell ---------- */
+let heatVer = 0;
+function curTime() { const c = Store.conf; return c.forceTime && c.forceTime.on ? {day: +c.forceTime.day, hour: +c.forceTime.hour} : {day: S.day, hour: S.hour}; }
+function computeHeat() {
+  const cfg = Store.conf, t = curTime(), prof = t.day < 5 ? PROF.wk : t.day === 5 ? PROF.sa : PROF.su, m0 = prof[Math.floor(t.hour) % 24];
+  const evs = (cfg.events || []).filter(e => e.on).map(e => { const w = toW(e.lat, e.lon); return {x: w[0], y: w[1], r: +e.r, k: +e.k}; });
+  const recent = cfg.sources.community ? Store.reports.filter(r => Date.now() - r.ts < 20 * 60000).map(r => { const w = toW(r.lat, r.lon); return {...r, x: w[0], y: w[1]}; }) : [];
+  const ser = serOn();
+  for (const c of cells) {
+    if (!c.inside) continue;
+    let m = 1 + (m0 - 1) * (.6 + .4 * c.p);
+    for (const e of evs) { const d = dist(c.x, c.y, e.x, e.y); if (d < e.r) m *= 1 + e.k * (1 - d / e.r); }
+    let f = (1 - c.base) / m * (1 + (+cfg.adj || 0) / 100);
+    // con datos SER: más plazas y más plazas azules (rotación) = más huecos; casi sin plazas = muy difícil
+    c.none = false;
+    if (ser) { f *= (.6 + .5 * c.lnSer) * (1 + .6 * (c.azs - .12)); if (c.pl < 8) { c.none = true; f = Math.min(f, .012); } }
+    let s = null;
+    for (const r of recent) if (dist(c.x, c.y, r.x, r.y) < 220) { if (r.kind === 'hueco') f += .02; else if (r.min != null) s = s == null ? r.min : (s + r.min) / 2; }
+    f = clamp(f, .003, .6);
+    let sm = searchMin(f);
+    if (s != null) sm = sm * .6 + s * .4;
+    const o = cfg.overrides && cfg.overrides[c.barrio];
+    if (o) { if (o.free != null && o.free !== '') { f = clamp(+o.free / 100, .001, 1); sm = searchMin(f); } if (o.min != null && o.min !== '') sm = +o.min; }
+    c.f = f; c.s = sm; c.b = bucketOf(sm);
+  }
+  heatVer++; buildHeatPaths(); requestDraw();
+}
+const zoneAt = (x, y) => { const c = cellAt(x, y); return c ? Object.assign(Object.create(c), {barrio: c.inside ? barrioAt(x, y) : c.barrio}) : {f: .1, s: 5, b: 1, barrio: '—', zbe: false, inside: false}; };
+function confidence() { const s = Store.conf.sources; let v = 25 + (s.ser ? 30 : 0) + (s.scouts ? 30 : 0) + (s.community ? 15 : 0); return v >= 80 ? 'Alta' : v >= 50 ? 'Media' : 'Baja'; }
+
+/* ---------- rules: low-emission zone (simplified) ---------- */
+function rules(u) {
+  u = u || {label: 'C', resident: false};
+  return {
+    streetIn: c => !c.zbe || u.resident || u.label === '0' || u.label === 'ECO',
+    parkingIn: c => !c.zbe || u.resident || u.label !== 'A',
+    drive: u.label !== 'A' || u.resident,
+  };
+}
+
+/* ---------- planner ---------- */
+function plan(intent) {
+  const u = meUser() || {label: 'C', resident: false, maxWalk: 15};
+  const R = rules(u), t = curTime(), tf = traffic(t.hour, t.day), maxWalk = (u.maxWalk || 15) * 60;
+  const O = S.origin, Dd = S.dest;
+  const oN = nearestK(O.x, O.y, carOK)[0];
+  const car = dijkstra(CAR, oN);
+  const dCands = nearestK(Dd.x, Dd.y, carOK, 6);
+  const dN = dCands.find(n => isFinite(car.d[n])) ?? dCands[0];
+  const dW = nearestK(Dd.x, Dd.y, walkOK)[0];
+  const wk = dijkstra(WLK, dW, maxWalk * 1.05);
+  const zD = zoneAt(Dd.x, Dd.y);
+  const mins = s => s / tf / 60;
+  const res = {zone: zD, opts: []};
+  // A: directo
+  const sA = intent === 'route' ? 0 : zD.s;
+  const A = {k: 'A', title: intent === 'route' ? 'Ruta en coche' : 'Ir directo y buscar', drive: mins(car.d[dN]), search: sA, walk: intent === 'route' ? 0 : Math.min(6, 1 + sA * .15),
+    car: path(car.prev, dN), wpath: [], park: {x: WX[dN], y: WY[dN]}, allowed: R.drive && (intent === 'route' || R.streetIn(zD))};
+  A.sub = intent === 'route' ? 'Sin buscar aparcamiento' : 'Dar vueltas por ' + zD.barrio + ' hasta encontrar hueco';
+  const wD = serOn() ? wayAt(Dd.x, Dd.y, 40, Dd.n) : null;
+  if (wD && intent !== 'route') { res.destWay = wD; if (plz(wD) < 2) A.sub += ' · tu calle de destino no tiene plazas'; }
+  if (!A.allowed) A.why = !R.drive ? 'Sin etiqueta no puedes circular por la ZBE de Madrid.' : 'Con etiqueta ' + u.label + ' no puedes aparcar en la calle en Distrito Centro.';
+  res.opts.push(A);
+  if (intent !== 'route') {
+    // B: alternativas aparca y camina, en zonas menos congestionadas que el destino
+    const cands = [], ser = serOn();
+    for (let n = 0; n < NN; n++) {
+      const w = wk.d[n]; if (!(w <= maxWalk) || w < 120 || !isFinite(car.d[n])) continue;
+      if (ser ? nBest[n] < 0 : !parkable[n]) continue; // con SER: solo calles con plazas reales
+      const c = cellAt(WX[n], WY[n]); if (!c || !c.inside || !R.streetIn(c) || c.none) continue;
+      let s = c.s, sw = null;
+      if (ser) { sw = ways[nBest[n]]; const dn = plz(sw) / (sw.len || 1);
+        s = Math.min(40, s * clamp((DREF / dn) ** .3, .75, 1.5)); if (vis(sw) < 2 && !u.resident) s = Math.min(40, s * 1.3); }
+      cands.push({n, c, w, s, sw, b: bucketOf(s), tot: mins(car.d[n]) + s + risk(s) + w / 60});
+    }
+    cands.sort((a, b) => a.tot - b.tot);
+    const calmer = cands.filter(x => x.b < zD.b || (zD.b === 0 && x.s < zD.s * .7));
+    const pool = calmer.length ? calmer : cands, picked = [];
+    for (const x of pool) {
+      if (picked.length >= 3) break;
+      if (picked.some(p => dist(WX[p.n], WY[p.n], WX[x.n], WY[x.n]) < 450)) continue;
+      picked.push(x);
+    }
+    picked.forEach((x, i) => {
+      const n = x.n, nm = x.sw && D.names[x.sw.n] ? D.names[x.sw.n] : arriveName(car.prev, n), bz = barrioAt(WX[n], WY[n]);
+      const pinfo = x.sw ? ' · ' + plz(x.sw) + ' plazas' + (vis(x.sw) < 2 ? ' verdes (máx. 2 h si no eres residente)' : x.sw.pa ? ' (' + x.sw.pa + ' azules)' : '') : '';
+      res.opts.push({k: 'B' + (i + 1), alt: i + 1, title: 'Aparca en ' + nm, barrio: bz, drive: mins(car.d[n]), search: x.s, walk: x.w / 60, car: path(car.prev, n), wpath: path(wk.prev, n),
+        park: {x: WX[n], y: WY[n]}, allowed: R.drive, sub: 'Barrio de ' + bz + ' · zona ' + BNAME[x.b].toLowerCase() + pinfo + ' · luego caminas hasta el destino', zoneB: x.b, pname: nm});
+    });
+    if (!picked.length) res.noAlt = true;
+    // C: parking público
+    let bc = null;
+    for (const p of parkings) {
+      const w = wk.d[p.wn]; if (!(w <= Math.max(maxWalk, 900)) || !isFinite(car.d[p.cn])) continue;
+      const c = zoneAt(p.x, p.y); if (!R.parkingIn(c)) continue;
+      const tot = mins(car.d[p.cn]) + 2 + w / 60;
+      if (!bc || tot < bc.tot) bc = {p, tot};
+    }
+    if (bc) res.opts.push({k: 'C', title: 'Parking público', drive: mins(car.d[bc.p.cn]), search: 2, walk: wk.d[bc.p.wn] / 60, car: path(car.prev, bc.p.cn), wpath: path(wk.prev, bc.p.wn),
+      park: {x: bc.p.x, y: bc.p.y}, allowed: R.drive, sub: bc.p.n + (bc.p.cap ? ' · ' + bc.p.cap + ' plazas' : '') + ' · de pago', pname: bc.p.n});
+  }
+  /* el parking cuesta dinero: en "voy a aparcar" solo se recomienda si ahorra tiempo de verdad (equivale a ~8 min) */
+  const PK_COST = 8;
+  for (const o of res.opts) { o.total = o.drive + o.search + o.walk; o.worst = o.k === 'C' || intent === 'route' ? o.search : worstSearch(o.search); o.score = o.total + (o.k === 'C' ? (intent === 'park' ? PK_COST : 0) : intent === 'route' ? 0 : risk(o.search)); }
+  // "en la calle": se recomienda entre opciones de calle; "voy a aparcar": la app elige entre calle y parking
+  const ok = res.opts.filter(o => o.allowed && (intent !== 'street' || o.k !== 'C'));
+  let best = ok.slice().sort((a, b) => a.score - b.score)[0] || res.opts.filter(o => o.allowed)[0] || res.opts[0];
+  if (intent === 'parking') best = res.opts.find(o => o.k === 'C' && o.allowed) || best;
+  res.best = best.k;
+  // mejor opción de calle (para comparar con el parking)
+  res.bestStreet = (res.opts.filter(o => o.allowed && o.k !== 'C').sort((a, b) => a.score - b.score)[0] || {}).k;
+  const rank = o => (o.k === res.best ? 0 : o.allowed ? 1 : 3) + (o.k === 'C' && intent === 'street' ? 1 : 0);
+  res.opts.sort((a, b) => rank(a) - rank(b) || a.score - b.score);
+  const A0 = res.opts.find(o => o.k === 'A');
+  res.saving = A0.allowed ? A0.total - best.total : null;
+  return res;
+}
+
+/* ---------- map render ---------- */
+const cv = $('#map'), ctx = cv.getContext('2d');
+const V = {x: 0, y: -1200, s: .12, W: 300, H: 600, dpr: 1};
+let colors = {};
+function readColors() { const cs = getComputedStyle(document.documentElement); for (const k of ['land','out','street','case','park','water','label','g','y','r','none','brand','bg','ink']) colors[k] = cs.getPropertyValue('--' + k).trim() || '#888';
+  // light-dark() is not resolved by getPropertyValue in all browsers: resolve through an element
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+  for (const k in colors) { probe.style.color = 'var(--' + k + ')'; colors[k] = getComputedStyle(probe).color; }
+  probe.remove(); }
+const pathOf = pts => { const p = new Path2D(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); return p; };
+const P = {};
+{ P.parks = new Path2D(); for (const r of parks) { P.parks.addPath(pathOf(r)); } P.water = new Path2D(); for (const r of water) P.water.addPath(pathOf(r)); P.rivers = new Path2D(); for (const r of rivers) P.rivers.addPath(pathOf(r));
+  P.m30 = pathOf(M30); P.m30.closePath(); P.zbe = pathOf(ZBE); P.zbe.closePath();
+  P.cls = [0,1,2,3,4,5,6].map(() => new Path2D());
+  for (const w of ways) { const p = P.cls[w.c]; w.nd.forEach((n, i) => i ? p.lineTo(WX[n], WY[n]) : p.moveTo(WX[n], WY[n])); } }
+function buildHeatPaths() {
+  P.heat = [0,1,2,3,4,5,6].map(() => [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()]);
+  const ser = serOn();
+  for (const w of ways) {
+    const t = plz(w), dn = w.len ? t / w.len : 0;
+    for (let k = 0; k < w.nd.length - 1; k++) {
+      const a = w.nd[k], b = w.nd[k+1], mx = (WX[a] + WX[b]) / 2, my = (WY[a] + WY[b]) / 2, c = cellAt(mx, my);
+      let bk = 3;
+      if (c && c.inside && w.c >= 1 && w.c <= 5) {
+        if (!ser) bk = bucketOf(c.s * (.82 + .36 * hash(w.n, k >> 2)));
+        else if (t < 2) bk = 4; // sin plazas: gris
+        else bk = bucketOf(Math.min(40, c.s * clamp((DREF / dn) ** .3, .75, 1.5) * (.9 + .2 * hash(w.n, k >> 2))));
+      }
+      const p = P.heat[w.c][bk]; p.moveTo(WX[a], WY[a]); p.lineTo(WX[b], WY[b]);
+    }
+  }
+  P.grid = [new Path2D(), new Path2D(), new Path2D()];
+  P.grid = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+  for (const c of cells) if (c.inside) P.grid[c.none ? 3 : c.b].rect(c.x - CS / 2 + 6, c.y - CS / 2 + 6, CS - 12, CS - 12);
+}
+const WM = [18, 15, 12, 10, 7, 6, 4], WMIN = [2.4, 2.2, 1.8, 1.4, 1, .8, .7];
+let drawQ = false;
+function requestDraw() { if (!drawQ) { drawQ = true; requestAnimationFrame(draw); } }
+const scr = (x, y) => [(x - V.x) * V.s + V.W / 2, (y - V.y) * V.s + V.H / 2];
+const wld = (sx, sy) => [(sx - V.W / 2) / V.s + V.x, (sy - V.H / 2) / V.s + V.y];
+function draw() {
+  drawQ = false;
+  const {W, H, dpr, s} = V;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = colors.out; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (W / 2 - V.x * s), dpr * (H / 2 - V.y * s));
+  ctx.fillStyle = colors.land; ctx.fill(P.m30);
+  ctx.fillStyle = colors.park; ctx.fill(P.parks);
+  ctx.fillStyle = colors.water; ctx.fill(P.water);
+  ctx.strokeStyle = colors.water; ctx.lineWidth = Math.max(14, 3 / s); ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(P.rivers);
+  const gridMode = S.heat && s < .34;
+  if (gridMode && P.grid) { ctx.globalAlpha = .42; ['g','y','r','none'].forEach((k, i) => { ctx.fillStyle = colors[k]; ctx.fill(P.grid[i]); }); ctx.globalAlpha = 1; }
+  const lw = c => Math.max(WM[c] * (s > .5 ? 1 : .8), WMIN[c] / s);
+  if (s > .25) { ctx.strokeStyle = colors.case; for (let c = 6; c >= 0; c--) { ctx.lineWidth = lw(c) + 2.2 / s; ctx.stroke(P.cls[c]); } }
+  const heatStreets = S.heat && !gridMode && P.heat;
+  for (let c = 6; c >= 0; c--) {
+    ctx.lineWidth = gridMode ? Math.max(1, .7 / s) * (c < 3 ? 1.6 : 1) : lw(c);
+    if (heatStreets) { ['g','y','r','street','none'].forEach((k, i) => { ctx.strokeStyle = colors[k]; ctx.stroke(P.heat[c][i]); }); }
+    else { ctx.strokeStyle = colors.street; ctx.globalAlpha = gridMode ? .75 : 1; ctx.stroke(P.cls[c]); ctx.globalAlpha = 1; }
+  }
+  ctx.strokeStyle = colors.ink; ctx.globalAlpha = .55; ctx.lineWidth = 2 / s; ctx.setLineDash([10 / s, 7 / s]); ctx.stroke(P.m30);
+  if (S.heat) { ctx.strokeStyle = colors.brand; ctx.globalAlpha = .9; ctx.lineWidth = 2.5 / s; ctx.stroke(P.zbe); }
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  // route
+  const o = S.plan && S.sel ? S.plan.opts.find(x => x.k === S.sel) : null;
+  if (S.plan && S.step !== 'nav') for (const a of S.plan.opts) {
+    if (a === o || !a.allowed || a.k === 'A') continue;
+    const ap = new Path2D(); a.car.forEach((n, i) => i ? ap.lineTo(WX[n], WY[n]) : ap.moveTo(WX[n], WY[n]));
+    ctx.globalAlpha = .45; ctx.strokeStyle = colors.brand; ctx.lineWidth = 4 / s; ctx.stroke(ap);
+    if (a.wpath.length) { const wp = new Path2D(); a.wpath.forEach((n, i) => i ? wp.lineTo(WX[n], WY[n]) : wp.moveTo(WX[n], WY[n])); ctx.strokeStyle = colors.ink; ctx.lineWidth = 3 / s; ctx.setLineDash([2 / s, 7 / s]); ctx.stroke(wp); ctx.setLineDash([]); }
+    ctx.globalAlpha = 1;
+  }
+  if (o) {
+    const cp = new Path2D(); o.car.forEach((n, i) => i ? cp.lineTo(WX[n], WY[n]) : cp.moveTo(WX[n], WY[n]));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 11 / s; ctx.stroke(cp); ctx.strokeStyle = colors.brand; ctx.lineWidth = 7 / s; ctx.stroke(cp);
+    if (o.wpath.length) { const wp = new Path2D(); o.wpath.forEach((n, i) => i ? wp.lineTo(WX[n], WY[n]) : wp.moveTo(WX[n], WY[n])); wp.lineTo(S.dest.x, S.dest.y);
+      ctx.strokeStyle = colors.ink; ctx.lineWidth = 4 / s; ctx.setLineDash([2 / s, 8 / s]); ctx.stroke(wp); ctx.setLineDash([]); }
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (gridMode && S.heat && s > .1) labelsBarrios();
+  if (s > .55) labelsStreets();
+  if (S.heat && s > .09) { const [zx, zy] = scr(ZBE[0][0], ZBE[0][1]); badge(zx + 4, zy - 16, 'Distrito Centro · ZBE', colors.brand, '#fff'); }
+  // parkings
+  if (S.showPk && s > .16) for (const p of parkings) { const [x, y] = scr(p.x, p.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; pk(x, y, s > .4 ? 11 : 8); }
+  // reports
+  for (const r of Store.reports) { if (Date.now() - r.ts > 60 * 60000) continue; const w = toW(r.lat, r.lon), [x, y] = scr(w[0], w[1]);
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = r.kind === 'hueco' ? colors.g : colors.y; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (S.plan) for (const a of S.plan.opts) {
+    if (a.k === 'A' || !a.allowed || (S.step === 'nav' && a !== o)) continue;
+    const [x, y] = scr(a.park.x, a.park.y), on = a === o, r = on ? 15 : 12;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = on ? colors.brand : (a.alt ? colors[BCLS[a.zoneB]] : '#2747ff'); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '800 ' + (on ? 14 : 12) + 'px Outfit,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(a.alt ? String(a.alt) : 'P', x, y + 1);
+  }
+  { const [x, y] = scr(S.origin.x, S.origin.y);
+    if (S.origin.gps && GEO.acc * V.s > 18) { ctx.beginPath(); ctx.arc(x, y, Math.min(GEO.acc * V.s, 400), 0, 7); ctx.fillStyle = 'rgba(39,71,255,.10)'; ctx.fill(); ctx.strokeStyle = 'rgba(39,71,255,.35)'; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fillStyle = 'rgba(39,71,255,.18)'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = colors.brand; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (S.dest) { const [x, y] = scr(S.dest.x, S.dest.y); pin(x, y); }
+}
+function pk(x, y, r) { ctx.fillStyle = '#2747ff'; ctx.beginPath(); ctx.roundRect(x - r, y - r, 2 * r, 2 * r, r * .35); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(r * 1.25) + 'px Outfit,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('P', x, y + 1); }
+function pin(x, y) { ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, 8, 3, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = colors.r; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-5, -12, -15, -20, -15, -30); ctx.arc(0, -30, 15, Math.PI, 0); ctx.bezierCurveTo(15, -20, 5, -12, 0, 0); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -30, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); }
+function badge(x, y, t, bg, fg) { ctx.font = '600 12px Inter,sans-serif'; const w = ctx.measureText(t).width + 12; ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, y, w, 20, 6); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + 6, y + 10.5); }
+function halo(t, x, y) { ctx.lineWidth = 3.5; ctx.strokeStyle = colors.land; ctx.strokeText(t, x, y); ctx.fillStyle = colors.label; ctx.fillText(t, x, y); }
+function labelsBarrios() {
+  ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const used = [];
+  for (const b of B10) { if (!inPoly(b.x, b.y, M30)) continue; const [x, y] = scr(b.x, b.y); if (x < 0 || y < 0 || x > V.W || y > V.H) continue;
+    if (used.some(u => Math.abs(u[0] - x) < 70 && Math.abs(u[1] - y) < 18)) continue; used.push([x, y]); halo(b.n, x, y); }
+}
+function labelsStreets() {
+  ctx.font = '500 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const used = [], done = new Set(), [x0, y0] = wld(0, 0), [x1, y1] = wld(V.W, V.H);
+  for (const w of ways) {
+    const nm = D.names[w.n]; if (!nm || done.has(nm) || w.c === 0 || w.c === 6 && V.s < 1) continue;
+    let best = null, bl = 0;
+    for (let k = 0; k < w.nd.length - 1; k++) { const a = w.nd[k], b = w.nd[k+1]; const mx = (WX[a] + WX[b]) / 2, my = (WY[a] + WY[b]) / 2;
+      if (mx < x0 || mx > x1 || my < y0 || my > y1) continue; const L = dist(WX[a], WY[a], WX[b], WY[b]); if (L > bl) { bl = L; best = [a, b]; } }
+    if (!best) continue;
+    const t = nm.replace(/^(Calle|Avenida|Paseo|Plaza|Glorieta|Ronda|Travesía|Costanilla|Cuesta|Carrera) (de la |de los |de las |del |de )?/, (m, a) => ({Calle:'C/ ',Avenida:'Av. ',Paseo:'P.º ',Plaza:'Pl. ',Glorieta:'Gta. ',Ronda:'Rda. '}[a] || a + ' '));
+    const tw = ctx.measureText(t).width; if (bl * V.s < tw + 16) continue;
+    const [ax, ay] = scr(WX[best[0]], WY[best[0]]), [bx, by] = scr(WX[best[1]], WY[best[1]]), cx = (ax + bx) / 2, cy = (ay + by) / 2;
+    if (used.some(u => Math.abs(u[0] - cx) < (u[2] + tw) / 2 && Math.abs(u[1] - cy) < 16)) continue;
+    used.push([cx, cy, tw]); done.add(nm);
+    let ang = Math.atan2(by - ay, bx - ax); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); halo(t, 0, 0); ctx.restore();
+    if (used.length > 60) break;
+  }
+}
+function resize() { const r = cv.getBoundingClientRect(); V.W = r.width; V.H = r.height; V.dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * V.dpr); cv.height = Math.round(r.height * V.dpr); requestDraw(); }
+const roMap = new ResizeObserver(resize); roMap.observe(cv);
+function zoomAt(sx, sy, k) { const [wx, wy] = wld(sx, sy); V.s = clamp(V.s * k, .05, 4); V.x = wx - (sx - V.W / 2) / V.s; V.y = wy - (sy - V.H / 2) / V.s; requestDraw(); }
+let anim = 0;
+function fly(x, y, s) {
+  const a = {x: V.x, y: V.y, s: V.s}, t0 = performance.now(), id = ++anim, dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450;
+  const step = t => { if (id !== anim) return; const k = dur ? clamp((t - t0) / dur, 0, 1) : 1, e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    V.x = a.x + (x - a.x) * e; V.y = a.y + (y - a.y) * e; V.s = Math.exp(Math.log(a.s) + (Math.log(s) - Math.log(a.s)) * e); draw(); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function fitPts(pts, padTop = 150, padBot) {
+  padBot = padBot ?? Math.min(V.H * .55, $('#sheet').offsetHeight + 20);
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
+  const w = Math.max(c - a, 300), h = Math.max(d - b, 300), avH = Math.max(120, V.H - padTop - padBot), s = clamp(Math.min((V.W - 60) / w, avH / h), .05, 1.6);
+  fly((a + c) / 2, (b + d) / 2 + (padBot - padTop) / 2 / s, s);
+}
+/* pointer */
+const ptr = new Map(); let moved = false, down = null, pinch = null;
+const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, pos(e)); anim++; hidePop(); $('#sugg').classList.remove('on');
+  if (ptr.size === 1) { moved = false; down = pos(e); } else { moved = true; } pinch = null; });
+cv.addEventListener('pointermove', e => {
+  if (!ptr.has(e.pointerId)) return; const p = pos(e), q = ptr.get(e.pointerId);
+  if (ptr.size === 1) { V.x -= (p[0] - q[0]) / V.s; V.y -= (p[1] - q[1]) / V.s; if (down && Math.hypot(p[0] - down[0], p[1] - down[1]) > 6) moved = true; ptr.set(e.pointerId, p); requestDraw(); return; }
+  ptr.set(e.pointerId, p); const [a, b] = [...ptr.values()], cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  if (pinch) { V.x -= (cx - pinch.cx) / V.s; V.y -= (cy - pinch.cy) / V.s; zoomAt(cx, cy, dd / pinch.d); }
+  pinch = {cx, cy, d: dd};
+});
+const up = e => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (ptr.size === 0 && !moved && down) tap(down[0], down[1]); if (ptr.size < 2) pinch = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); pinch = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = pos(e); zoomAt(x, y, Math.exp(-e.deltaY * .0016)); }, {passive: false});
+$('#fab').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const z = +b.dataset.z;
+  if (z) fly(V.x, V.y, clamp(V.s * (z > 0 ? 1.8 : 1 / 1.8), .05, 4)); else { if (S.me && S.me !== 'admin' && !geoActive()) geoAsk(true); else if (GEO.err) toast(GEO_MSG[GEO.err]); fly(S.origin.x, S.origin.y, .9); } });
+
+/* tap on map */
+function tap(sx, sy) {
+  const [wx, wy] = wld(sx, sy);
+  if (S.plan && S.step === 'result') { const a = S.plan.opts.find(a => a.k !== 'A' && a.allowed && Math.hypot(scr(a.park.x, a.park.y)[0] - sx, scr(a.park.x, a.park.y)[1] - sy) < 20);
+    if (a) { S.sel = a.k; renderSheet(); requestDraw(); const el = $('#sheet [data-o="' + a.k + '"]'); if (el) el.scrollIntoView({block: 'nearest'}); return; } }
+  let hit = null; if (S.showPk && V.s > .16) for (const p of parkings) { const [x, y] = scr(p.x, p.y); if (Math.hypot(x - sx, y - sy) < 16) { hit = p; break; } }
+  const z = zoneAt(wx, wy), street = hit ? hit.n : streetAt(wx, wy) || 'Punto del mapa';
+  const pop = $('#pop');
+  const zl = z.inside ? '<span class="dot" style="background:var(--' + BCLS[z.b] + ')"></span> ' + BNAME[z.b] + ' · ~' + fmtMin(z.s) + ' min · ' + esc(z.barrio) : 'Fuera de la zona piloto';
+  const tw = !hit && serOn() && z.inside ? wayAt(wx, wy, 30) : null;
+  const pl = tw ? '<div class="note" style="margin:-4px 4px 8px;display:flex;align-items:center;gap:6px"><span class="dot" style="background:var(--' + (plz(tw) < 2 ? 'none' : 'brand') + ')"></span>' + esc(plazasTxt(tw)) + '</div>' : '';
+  pop.innerHTML = '<b>' + esc(street) + '</b><div class="note" style="margin:0 4px 8px;display:flex;align-items:center;gap:6px">' + zl + '</div>' + pl +
+    '<div class="row"><button class="btn sm" data-p="go">Ir aquí</button><button class="btn sm sec" data-p="from">Salir de aquí</button></div>';
+  pop.style.display = 'block';
+  pop.style.left = clamp(sx - 115, 8, V.W - 238) + 'px'; pop.style.top = clamp(sy - 130, 140, V.H - 150) + 'px';
+  pop.onclick = e => { const b = e.target.closest('button'); if (!b) return; hidePop();
+    const pt = {n: street, x: hit ? hit.x : wx, y: hit ? hit.y : wy};
+    if (b.dataset.p === 'go') setDest(pt); else { S.origin = pt; if (S.dest) setDest(S.dest); else requestDraw(); toast('Origen cambiado'); } };
+}
+const hidePop = () => { $('#pop').style.display = 'none'; };
+
+/* ---------- search ---------- */
+const qi = $('#q'), sg = $('#sugg');
+const KIND = {calle: 'C/', parking: 'P', estadio: 'E', museo: 'M', teatro: 'T', hospital: 'H', universidad: 'U', estación: 'Tr', cine: 'Ci', mercado: 'Me', lugar: '★'};
+/* portales: calle -> [número, x, y] */
+const ADDR = D2.addr.map(a => { const nums = []; for (let i = 1; i < a.length; i += 3) { const w = llIdx(a, i + 1); nums.push([a[i], w[0], w[1]]); } return {n: a[0], s: norm(a[0]), nums}; });
+let hits = [];
+function searchAll(raw) {
+  const q = norm(raw.trim()).replace(/[,.]/g, ' ').replace(/\s+/g, ' ').trim(); if (q.length < 2) return [];
+  const m = q.match(/^(.*?)\s+(?:n[o]?\s*)?(\d{1,4})\s*[a-z]?$/);
+  const out = [];
+  if (m && m[1].length >= 2) {
+    const words = m[1].split(' ').filter(w => !['c/', 'c', 'calle', 'de', 'del', 'la', 'el', 'los', 'las'].includes(w)), num = +m[2];
+    if (words.length) for (const a of ADDR) {
+      if (!words.every(w => a.s.includes(w))) continue;
+      let best = null; for (const e of a.nums) { const sc = Math.abs(e[0] - num) * 2 + ((e[0] - num) % 2 ? 1 : 0); if (!best || sc < best.sc) best = {sc, e}; }
+      if (best) out.push({sc: (best.e[0] === num ? -3 : -2) + a.s.length / 100, n: a.n + ', ' + best.e[0], x: best.e[1], y: best.e[2], k: 'portal', note: best.e[0] === num ? 'portal' : 'no tenemos el ' + num + ', portal más cercano'});
+    }
+  }
+  const words = q.split(' ');
+  for (const p of places) { if (!words.every(w => p.s.includes(w))) continue; let sc = p.k === 'calle' ? 2 : 0; if (p.s.startsWith(q) || p.s.includes(' ' + q)) sc -= 1; out.push({sc: sc + p.s.length / 100, n: p.n, x: p.x, y: p.y, k: p.k}); }
+  return out.sort((a, b) => a.sc - b.sc).slice(0, 7);
+}
+qi.addEventListener('input', () => {
+  hits = searchAll(qi.value); if (norm(qi.value.trim()).length < 2) { sg.classList.remove('on'); return; }
+  sg.innerHTML = hits.length ? hits.map((p, i) => { const z = zoneAt(p.x, p.y); return '<button data-i="' + i + '"><span class="ic">' + esc(p.k === 'portal' ? 'Nº' : KIND[p.k] || '★') + '</span><span><b>' + esc(p.n) + '</b><span>' + esc(p.note || p.k) + ' · ' + esc(z.barrio) + '</span></span></button>'; }).join('')
+    : '<button disabled><span class="ic">?</span><span><b>Sin resultados</b><span>Prueba «Alcalá 45», un lugar, o toca el mapa</span></span></button>';
+  sg.classList.add('on');
+});
+qi.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = sg.querySelector('button[data-i]'); if (b) b.click(); } if (e.key === 'Escape') sg.classList.remove('on'); });
+sg.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const p = hits[+b.dataset.i]; if (!p) return; sg.classList.remove('on'); qi.blur(); setDest({n: p.n, x: p.x, y: p.y}); });
+
+/* ---------- chips ---------- */
+function renderChips() {
+  const t = curTime(), forced = Store.conf.forceTime && Store.conf.forceTime.on, ev = (Store.conf.events || []).filter(e => e.on).length;
+  const hh = Math.floor(t.hour), mm = t.hour % 1 ? '30' : '00';
+  $('#chips').innerHTML = '<button class="chip" data-c="time">' + DAYS[t.day] + ' ' + hh + ':' + mm + (forced ? ' · escenario' : '') + ' ▾</button>' +
+    '<button class="chip' + (S.heat ? ' on' : '') + '" data-c="heat"><span class="dot" style="background:linear-gradient(90deg,var(--g),var(--y),var(--r))"></span>Mapa de calor</button>' +
+    '<button class="chip' + (S.showPk ? ' on' : '') + '" data-c="pk"><span class="dot" style="background:#2747ff;border-radius:3px"></span>Parkings</button>' +
+    (ev ? '<button class="chip" data-c="ev"><span class="dot" style="background:var(--r)"></span>' + ev + ' evento' + (ev > 1 ? 's' : '') + '</button>' : '') +
+    QUICK.map((q, i) => '<button class="chip" data-q="' + i + '">' + esc(q.n) + '</button>').join('');
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.q != null) { const q = QUICK[+b.dataset.q], w = toW(q.lat, q.lon); setDest({n: q.n, x: w[0], y: w[1]}); return; }
+  const c = b.dataset.c;
+  if (c === 'heat') { S.heat = !S.heat; renderChips(); requestDraw(); }
+  if (c === 'pk') { S.showPk = !S.showPk; renderChips(); requestDraw(); }
+  if (c === 'time') timeModal();
+  if (c === 'ev') { const ev = Store.conf.events.filter(e => e.on); modal('<h3>Eventos activos</h3>' + ev.map(e => '<div class="info"><b>' + esc(e.name) + '</b><br><span class="note">Radio de influencia ' + Math.round(e.r) + ' m</span></div>').join('') + '<button class="btn" style="width:100%" data-m="close">Cerrar</button>'); }
+});
+function timeModal() {
+  if (Store.conf.forceTime && Store.conf.forceTime.on) { toast('El administrador ha fijado la hora del escenario'); return; }
+  modal('<h3>¿Cuándo vas?</h3><div class="seg" id="t-day">' + DAYS.map((d, i) => '<button type="button" data-v="' + i + '" class="' + (i === S.day ? 'on' : '') + '">' + d + '</button>').join('') + '</div>' +
+    '<label class="f" for="t-h" style="margin-top:16px">Hora: <span id="t-hl"></span><input type="range" id="t-h" min="0" max="23.5" step=".5" value="' + S.hour + '"></label>' +
+    '<button class="btn" style="width:100%;margin-top:14px" data-m="close">Listo</button>');
+  const hl = () => { const h = +$('#t-h').value; $('#t-hl').textContent = Math.floor(h) + ':' + (h % 1 ? '30' : '00'); };
+  hl(); $('#t-h').oninput = () => { S.hour = +$('#t-h').value; hl(); computeHeat(); renderChips(); if (S.dest && S.step === 'result') runPlan(); };
+  $('#t-day').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.day = +b.dataset.v; [...$('#t-day').children].forEach(x => x.classList.toggle('on', x === b)); computeHeat(); renderChips(); if (S.dest && S.step === 'result') runPlan(); };
+}
+
+/* ---------- sheet ---------- */
+function setDest(p) {
+  S.dest = p; S.step = 'ask'; S.plan = null; S.sel = null; qi.value = p.n; hidePop(); renderSheet();
+  fitPts([[S.origin.x, S.origin.y], [p.x, p.y]]);
+}
+function zoneBox(z) {
+  if (!z.inside) return '<div class="info">Este destino está fuera de la zona piloto (interior M‑30). Solo mostramos la ruta.</div>';
+  return '<div class="zone ' + BCLS[z.b] + '"><big>~' + fmtMin(z.s) + '<small style="font-size:15px"> min</small></big><div><b>' + BNAME[z.b] + ' aparcar en ' + esc(z.barrio) + '</b><br>' + Math.round(z.f * 100) + '% de plazas libres estimadas · fiabilidad ' + confidence().toLowerCase() + '</div></div>';
+}
+function destWayInfo() {
+  if (!serOn() || !S.dest) return '';
+  const w = wayAt(S.dest.x, S.dest.y, 40, S.dest.n); if (!w) return '';
+  const none = plz(w) < 2;
+  return '<div class="note" style="margin:-2px 0 10px;display:flex;gap:6px;align-items:center"><span class="dot" style="background:var(--' + (none ? 'none' : 'brand') + ')"></span>' + esc((D.names[w.n] || 'Esta calle') + ': ' + plazasTxt(w).replace('Sin plazas de aparcamiento en esta calle', 'sin plazas de aparcamiento')) + '</div>';
+}
+function renderSheet() {
+  const sh = $('#sheet'), u = meUser();
+  if (S.step === 'home') {
+    sh.innerHTML = '<div class="grab"></div><h3>Hola' + (u ? ', ' + esc(u.name) : '') + '</h3><p class="sub">Busca un destino o toca el mapa. Acércate para ver el color de cada calle.</p>' +
+      '<div class="legend" style="margin-top:12px"><span><span class="dot" style="background:var(--g)"></span> Fácil &lt;5 min</span><span><span class="dot" style="background:var(--y)"></span> Media</span><span><span class="dot" style="background:var(--r)"></span> Difícil &gt;12 min</span>' + (serOn() ? '<span><span class="dot" style="background:var(--none)"></span> Sin plazas</span>' : '') + '</div>';
+    return;
+  }
+  const z = zoneAt(S.dest.x, S.dest.y);
+  if (S.step === 'ask') {
+    sh.innerHTML = '<div class="grab"></div><h3>' + esc(S.dest.n) + '</h3><p class="sub">' + esc('Barrio de ' + z.barrio) + '</p>' + zoneBox(z) +
+      destWayInfo() +
+      '<b style="display:block;margin-top:4px">¿Qué quieres hacer?</b><div class="ask">' +
+      '<button class="btn" data-a="park" style="flex-direction:column;gap:0">Voy a aparcar<small style="display:block;font-weight:500;font-size:12px;opacity:.85;margin-top:2px">Te digo si mejor en la calle o en un parking</small></button>' +
+      '<button class="btn sec" data-a="route" style="flex-direction:column;gap:0">Llévame directo<small style="display:block;font-weight:500;font-size:12px;opacity:.8;margin-top:2px">Solo la ruta hasta la dirección</small></button>' +
+      '<button class="btn ghost" data-a="cancel">Cancelar</button></div>';
+    return;
+  }
+  if (S.step === 'result') {
+    const pl = S.plan, max = Math.max(...pl.opts.map(o => o.total)), u2 = meUser() || {};
+    const best = pl.opts.find(o => o.k === pl.best);
+    let head = '';
+    const nAlt = pl.opts.filter(o => o.alt).length, A0r = pl.opts.find(o => o.k === 'A');
+    const st = S.intent === 'street' || S.intent === 'park';
+    if (S.intent === 'park') {
+      const C0 = pl.opts.find(o => o.k === 'C'), bs = pl.opts.find(o => o.k === pl.bestStreet);
+      head = best.k === 'C'
+        ? '<div class="verdict pk"><span class="vi">P</span><div><b>Mejor en un parking</b><br>' + (bs ? 'En la calle tardarías ~' + fmtMin(bs.total) + ' min' + (bs.worst - bs.search >= 2 ? ' (hasta ~' + fmtMin(bs.total - bs.search + bs.worst) + ' si se complica)' : '') + '; con el parking, ~' + fmtMin(best.total) + ' min.' : 'No hay opciones de calle permitidas o razonables cerca.') + '</div></div>'
+        : '<div class="verdict st"><span class="vi">' + ICON.car + '</span><div><b>Mejor en la calle</b><br>' + (best.k === 'A' ? 'Hay sitio razonable cerca del destino.' : 'Aparca en la opción ' + best.alt + ' y camina.') + (C0 ? ' Un parking te costaría dinero y solo ' + (C0.total < best.total ? 'ahorraría ~' + fmtMin(best.total - C0.total) + ' min.' : 'no te ahorra tiempo.') : '') + '</div></div>';
+    }
+    if (S.intent === 'park' && best.k === 'C') {}
+    else if (st && pl.saving != null && pl.saving >= 2 && best.k !== 'A') head += '<div class="info"><b>Mejor no ir hasta la puerta.</b> Aparcando en una zona más despejada y caminando llegas ~' + Math.round(pl.saving) + ' min antes que dando vueltas en destino.' + (nAlt > 1 ? ' Tienes ' + nAlt + ' alternativas en el mapa.' : '') + '</div>';
+    else if (st && best.k !== 'A' && best.k !== 'C' && A0r && A0r.allowed) head +='<div class="info"><b>Mejor no ir hasta la puerta.</b> Tardas parecido de media, pero buscando en destino podrías estar hasta ~' + fmtMin(A0r.worst) + ' min dando vueltas. Aparcando en una zona más despejada el tiempo es mucho más seguro.</div>';
+    else if (st && best.k === 'A' && nAlt) head += '<div class="info">Aquí compensa ir directo: aparcar más lejos y caminar no te ahorra tiempo ni reduce el riesgo de dar vueltas.</div>';
+    if (st && pl.noAlt && z.b > 0 && best.k !== 'C') head += '<div class="info">No hay zonas más despejadas a menos de ' + ((u2.maxWalk) || 15) + ' min andando. Puedes ampliar ese máximo en tu perfil.</div>';
+    const warn = (!rules(u2).drive) ? '<div class="warn">Sin etiqueta ambiental no puedes circular por la zona de bajas emisiones de Madrid salvo excepciones. Te mostramos la ruta solo como referencia.</div>' :
+      (z.zbe && !rules(u2).streetIn(z) && S.intent !== 'route' ? '<div class="warn">Destino dentro de Distrito Centro (ZBE). Con etiqueta ' + esc(u2.label || 'C') + ' y sin ser residente solo puedes aparcar en un parking público o fuera de la zona.</div>' : '');
+    sh.innerHTML = '<div class="grab"></div><h3>' + esc(S.dest.n) + '</h3>' + (S.intent === 'route' ? '' : zoneBox(z)) + warn + head +
+      pl.opts.map(o => {
+        const seg = (v, c) => v > 0 ? '<i style="width:' + (v / max * 100).toFixed(1) + '%;background:' + c + '"></i>' : '';
+        return '<button class="opt' + (o.k === S.sel ? ' sel' : '') + (o.allowed ? '' : ' no') + '" data-o="' + o.k + '">' +
+          (o.k === pl.best ? '<span class="tag">Recomendado</span> ' : '') + (!o.allowed ? '<span class="tag w">No permitido</span>' : '') +
+          (o.k === 'C' && S.intent === 'street' && o.k !== pl.best ? '<span class="tag" style="background:var(--none)">Si prefieres parking</span>' : '') +
+          '<div class="oh"><b>' + (o.alt ? '<span class="num">' + o.alt + '</span>' : '') + esc(o.title) + '</b><big>' + fmtMin(o.total) + '<small> min</small></big></div><p>' + esc(o.why || o.sub) + '</p>' +
+          '<div class="bar">' + seg(o.drive, 'var(--brand)') + seg(o.search, 'var(--' + BCLS[bucketOf(o.search > 2.1 ? o.search : 0)] + ')') + seg(o.walk, 'var(--none)') + '</div>' +
+          steps(o) + '</button>';
+      }).join('') +
+      '<div class="row"><button class="btn" data-a="start">Empezar</button></div><div class="row" style="margin-top:8px"><a class="btn sec sm" id="gm" target="_blank" rel="noopener">Abrir en Google Maps</a><a class="btn sec sm" id="wz" target="_blank" rel="noopener">Abrir en Waze</a></div>' +
+      '<button class="btn ghost" style="width:100%" data-a="cancel">Cambiar destino</button><p class="note">Tiempos estimados con tráfico de ' + DAYS[curTime().day] + ' a las ' + Math.floor(curTime().hour) + ' h. La recomendación tiene en cuenta el riesgo de que la búsqueda se alargue' + (S.intent === 'park' ? ' y que el parking es de pago' : '') + '. ' + (serOn() ? 'Plazas por calle: SER del Ayuntamiento (datos.madrid.es); ocupación simulada.' : 'Ocupación simulada.') + '</p>';
+    setLinks();
+    return;
+  }
+  if (S.step === 'nav') {
+    const o = S.plan.opts.find(x => x.k === S.sel);
+    sh.innerHTML = '<div class="grab"></div><span class="tag">En camino</span><h3>' + esc(o.k === 'A' ? S.dest.n : o.pname || S.dest.n) + '</h3><p class="sub">' + esc(o.sub) + ' · llegada estimada en ' + fmtMin(o.total) + ' min</p>' +
+      '<div class="info">En la app final la navegación paso a paso se abriría aquí o en Google Maps / Waze. Cuando aparques, cuéntanos cuánto tardaste: así aprende el mapa.</div>' +
+      '<div class="row"><button class="btn" data-a="parked">He aparcado</button><button class="btn sec" data-a="free">He visto un hueco</button></div><button class="btn ghost" style="width:100%" data-a="cancel">Terminar</button>';
+  }
+}
+const ICON = {
+  car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l1.6-4.6A2 2 0 0 1 8.5 6h7a2 2 0 0 1 1.9 1.4L19 12"/><rect x="3.5" y="12" width="17" height="5" rx="1.5"/><path d="M6 17v2M18 17v2"/><circle cx="7.5" cy="14.5" r=".6" fill="currentColor"/><circle cx="16.5" cy="14.5" r=".6" fill="currentColor"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M6 21v-4h4"/><path d="M10.5 15.5v-7h2.2a2 2 0 0 1 0 4h-2.2" stroke-width="1.8"/></svg>',
+  enter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.8" fill="currentColor" stroke="none"/><path d="M12.5 7.5L11 14l-2.5 6.5"/><path d="M11 14l3 2.5 1 4"/><path d="M12.3 8.5L9 10.5 8 13.5"/><path d="M12.3 8.5l2.4 2.8 2.8 1"/></svg>'
+};
+function steps(o) {
+  const st = (ic, c, v, lab) => '<div class="st" style="--c:' + c + '">' + ic + '<div><b>' + fmtMin(v) + '<small> min</small></b><span>' + lab + '</span></div></div>';
+  const sc = 'var(--' + BCLS[bucketOf(o.search > 2.1 ? o.search : 0)] + ')', parts = [st(ICON.car, 'var(--brand)', o.drive, 'en coche')];
+  if (o.search) parts.push(o.k === 'C' ? st(ICON.enter, '#2747ff', o.search, 'entrar') : st(ICON.search, sc, o.search, o.worst - o.search >= 2 ? 'buscar · hasta ' + fmtMin(o.worst) : 'buscar sitio'));
+  if (o.walk) parts.push(st(ICON.walk, 'light-dark(#5d6371,#8a91a0)', o.walk, 'andando'));
+  return '<div class="steps">' + parts.join('<span class="arr" aria-hidden="true">›</span>') + '</div>';
+}function setLinks() {
+  const o = S.plan.opts.find(x => x.k === S.sel); if (!o) return;
+  const [la, lo] = toLL(o.park.x, o.park.y), c = la.toFixed(5) + ',' + lo.toFixed(5);
+  $('#gm').href = 'https://www.google.com/maps/dir/?api=1&destination=' + c + '&travelmode=driving';
+  $('#wz').href = 'https://waze.com/ul?ll=' + c + '&navigate=yes';
+}
+function runPlan() {
+  S.plan = plan(S.intent); S.sel = S.plan.best; S.step = 'result'; renderSheet();
+  const alts = S.plan.opts.filter(o => o.allowed && o.k !== 'A').map(o => [o.park.x, o.park.y]);
+  fitPts(alts.length ? [[S.dest.x, S.dest.y], ...alts] : [[S.origin.x, S.origin.y], [S.dest.x, S.dest.y]], 150);
+}
+$('#sheet').addEventListener('click', e => {
+  const o = e.target.closest('[data-o]');
+  if (o) { S.sel = o.dataset.o; renderSheet(); requestDraw(); return; }
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'street' || a === 'parking' || a === 'route' || a === 'park') {
+    S.intent = a; runPlan();
+    const z = zoneAt(S.dest.x, S.dest.y);
+    userPatch(u => { u.searches = (u.searches || 0) + 1; u.barrios = u.barrios || {}; u.barrios[z.barrio] = (u.barrios[z.barrio] || 0) + 1; u.intents = u.intents || {}; u.intents[a] = (u.intents[a] || 0) + 1; });
+  }
+  if (a === 'cancel') { S.dest = null; S.plan = null; S.sel = null; S.step = 'home'; qi.value = ''; renderSheet(); requestDraw(); }
+  if (a === 'start') {
+    const op = S.plan.opts.find(x => x.k === S.sel), A = S.plan.opts.find(x => x.k === 'A');
+    if (!op.allowed) { toast('Esa opción no está permitida con tu etiqueta'); return; }
+    const saved = A.allowed && op.k !== 'A' ? Math.max(0, A.total - op.total) : 0;
+    userPatch(u => { u.choices = u.choices || {}; u.choices[op.k] = (u.choices[op.k] || 0) + 1; u.saved = (u.saved || 0) + saved; if (op.k === S.plan.best) u.accepted = (u.accepted || 0) + 1; });
+    S.step = 'nav'; renderSheet();
+  }
+  if (a === 'parked') reportModal();
+  if (a === 'free') { const o2 = S.plan.opts.find(x => x.k === S.sel), [la, lo] = toLL(o2.park.x, o2.park.y);
+    Store.addReport({id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), user: S.me, kind: 'hueco', lat: la, lon: lo, ts: Date.now()});
+    userPatch(u => { u.reports = (u.reports || 0) + 1; }); computeHeat(); toast('Gracias: hueco compartido con la comunidad'); }
+});
+function reportModal() {
+  const opts = [[1, '0–2 min'], [4, '2–5'], [8, '5–10'], [15, '10–20'], [25, 'Más de 20']];
+  modal('<h3>¿Cuánto tardaste en aparcar?</h3><div class="seg" id="rp">' + opts.map(o => '<button type="button" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div><p class="note">Tu respuesta ajusta el mapa para los demás durante los próximos 20 minutos.</p><button class="btn ghost" style="width:100%" data-m="close">Cancelar</button>');
+  $('#rp').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    const o = S.plan.opts.find(x => x.k === S.sel), [la, lo] = toLL(o.park.x, o.park.y);
+    Store.addReport({id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), user: S.me, kind: 'aparcado', min: +b.dataset.v, lat: la, lon: lo, ts: Date.now()});
+    userPatch(u => { u.reports = (u.reports || 0) + 1; u.parked = (u.parked || 0) + 1; });
+    closeModal(); computeHeat(); S.dest = null; S.plan = null; S.sel = null; S.step = 'home'; qi.value = ''; renderSheet(); toast('¡Aparcado! Gracias por ayudar a la comunidad'); };
+}
+
+/* ---------- modal & toast ---------- */
+function modal(h) { $('#mbox').innerHTML = h; $('#modal').classList.add('on'); }
+function closeModal() { $('#modal').classList.remove('on'); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-m=close]')) closeModal(); });
+let tt = 0; function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => el.style.display = 'none', 2600); }
+
+/* ---------- ubicación GPS: permiso propio de Hueco durante 24 h ----------
+   El consentimiento se guarda solo en este dispositivo (localStorage), por usuario.
+   La posición no se guarda ni se envía: solo se usa como punto de salida de las rutas. */
+const GEO_TTL = 24 * 3600e3;
+const GEO = {watch: null, err: '', far: false, acc: 0};
+const geoKey = () => 'hueco.geo.' + (S.me || '');
+function geoGet() { try { return JSON.parse(localStorage.getItem(geoKey()) || 'null'); } catch (e) { return null; } }
+function geoSet(v) { try { if (v) localStorage.setItem(geoKey(), JSON.stringify(v)); else localStorage.removeItem(geoKey()); } catch (e) {} }
+const geoActive = () => { const g = geoGet(); return !!(g && g.ok && g.until > Date.now()); };
+const fmtUntil = t => { const d = new Date(t); return DAYS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' a las ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+/* el visor de artefactos de Claude bloquea la geolocalización; en una web propia (https) funciona */
+const geoFrameBlocked = () => { try { const fp = document.permissionsPolicy || document.featurePolicy; if (fp && fp.allowsFeature) return !fp.allowsFeature('geolocation'); } catch (e) {} return !!window.claude && window.top !== window; };
+const GEO_MSG = {
+  frame: 'Dentro de Claude no se permite usar el GPS. Funcionará cuando abras Hueco desde su web propia. Mientras tanto usamos la ubicación simulada.',
+  denied: 'El navegador tiene bloqueada la ubicación para Hueco. Actívala en los ajustes del navegador para este sitio y vuelve a intentarlo.',
+  nogeo: 'Este navegador no permite obtener la ubicación.',
+  fail: 'No conseguimos tu posición GPS ahora mismo. Seguimos intentándolo.'};
+function geoAsk(force) {
+  if (!S.me || S.me === 'admin') return;
+  const g = geoGet();
+  if (!force && g && g.until > Date.now()) return; // decisión vigente (aceptada o rechazada)
+  modal('<h3>¿Compartir tu ubicación con Hueco?</h3>' +
+    '<p style="margin:4px 0 10px">Usaremos el GPS de este dispositivo como punto de salida para calcular la ruta y el tiempo hasta aparcar.</p>' +
+    '<div class="info">El permiso dura <b>24 horas</b>; después te lo volveremos a preguntar. Puedes retirarlo cuando quieras en tu perfil. Hueco no guarda tu posición ni la envía a nadie.</div>' +
+    (geoFrameBlocked() ? '<div class="warn">Aviso: dentro de Claude el GPS está bloqueado. Funcionará cuando abras Hueco desde su web propia.</div>' : '') +
+    '<div class="row"><button class="btn" id="g-ok">Permitir 24 h</button><button class="btn sec" id="g-no">Ahora no</button></div>');
+  $('#g-ok').onclick = () => { closeModal(); geoGrant(); };
+  $('#g-no').onclick = () => { closeModal(); geoSet({ok: false, until: Date.now() + GEO_TTL}); toast('Usamos una ubicación simulada. Puedes activarla en tu perfil.'); };
+}
+function geoGrant() { geoSet({ok: true, at: Date.now(), until: Date.now() + GEO_TTL}); geoStart(); }
+function geoStart() {
+  if (GEO.watch != null) return;
+  GEO.err = ''; GEO.far = false;
+  if (!navigator.geolocation) { GEO.err = 'nogeo'; toast(GEO_MSG.nogeo); return; }
+  if (geoFrameBlocked()) { GEO.err = 'frame'; toast('GPS no disponible dentro de Claude: usamos la ubicación simulada'); return; }
+  let first = true;
+  try {
+    GEO.watch = navigator.geolocation.watchPosition(p => {
+      GEO.err = '';
+      const w = toW(p.coords.latitude, p.coords.longitude);
+      if (dist(w[0], w[1], 0, 0) > 25000) { if (!GEO.far) toast('Estás fuera de Madrid: usamos la ubicación simulada de la zona piloto.'); GEO.far = true; return; }
+      GEO.far = false; GEO.acc = p.coords.accuracy || 0;
+      S.origin = {n: 'Tu ubicación (GPS)', x: w[0], y: w[1], gps: true};
+      if (first) { first = false; toast('Ubicación GPS activa hasta el ' + fmtUntil(geoGet().until)); if (!S.dest) fly(w[0], w[1], Math.max(V.s, .6)); }
+      requestDraw();
+    }, e => {
+      if (e.code === 1) { GEO.err = geoFrameBlocked() ? 'frame' : 'denied'; geoStop(true); modal('<h3>Ubicación no disponible</h3><p>' + esc(GEO_MSG[GEO.err]) + '</p><button class="btn" style="width:100%" data-m="close">Entendido</button>'); }
+      else { GEO.err = 'fail'; if (first) toast(GEO_MSG.fail); }
+    }, {enableHighAccuracy: true, maximumAge: 15000, timeout: 20000});
+  } catch (e) { GEO.err = geoFrameBlocked() ? 'frame' : 'nogeo'; toast(GEO_MSG[GEO.err]); }
+}
+function geoStop(keepErr) {
+  if (GEO.watch != null) { try { navigator.geolocation.clearWatch(GEO.watch); } catch (e) {} GEO.watch = null; }
+  if (!keepErr) GEO.err = '';
+  if (S.origin.gps) { const w = toW(HOME.lat, HOME.lon); S.origin = {...HOME, x: w[0], y: w[1]}; requestDraw(); }
+}
+function geoInit() { if (!S.me || S.me === 'admin') return; if (geoActive()) geoStart(); else geoAsk(); }
+/* al caducar las 24 h: se corta el GPS y vuelve a salir el aviso */
+function geoCheck() { if (GEO.watch != null && !geoActive()) { geoStop(); geoSet(null); toast('Han pasado 24 h: vuelve a confirmar si compartes tu ubicación'); geoAsk(true); } else if (S.me && $('#s-map').classList.contains('on') && GEO.watch == null && !$('#modal').classList.contains('on')) geoAsk(); }
+setInterval(geoCheck, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) geoCheck(); });
+function geoProfileHtml() {
+  const g = geoGet(), on = geoActive();
+  const st = on ? (GEO.err ? GEO_MSG[GEO.err] : GEO.far ? 'Permitida, pero estás fuera de Madrid: usamos la ubicación simulada.' : 'Compartida hasta el ' + fmtUntil(g.until) + '.')
+    : (GEO.err ? GEO_MSG[GEO.err] : 'No compartida. Usamos una ubicación simulada (Cuzco).');
+  return '<div class="f" style="margin-top:14px"><span style="font-weight:600;font-size:14px">Ubicación GPS</span><div class="note" id="p-geo-st" style="margin:2px 0 6px">' + esc(st) + '</div>' +
+    (on ? '<div class="row" style="margin:0">' + (GEO.watch == null ? '<button type="button" class="btn sm" id="p-geo-re">Reintentar</button>' : '') + '<button type="button" class="btn sec sm" id="p-geo">Dejar de compartir</button></div>'
+        : '<button type="button" class="btn sm" id="p-geo">Compartir ubicación 24 h</button>') + '</div>';
+}
+
+/* ---------- profile ---------- */
+$('#me').addEventListener('click', () => {
+  if (S.me === 'admin') { show('admin'); return; }
+  const u = meUser(); if (!u) return;
+  modal('<h3>' + esc(u.name) + '</h3><div class="f"><span style="font-weight:600;font-size:14px">Etiqueta ambiental</span><div class="seg" id="p-label">' + LABELS.map(l => '<button type="button" data-v="' + l.v + '" class="' + (u.label === l.v ? 'on' : '') + '">' + l.t + '</button>').join('') + '</div></div>' +
+    '<div class="f" style="margin-top:14px"><span style="font-weight:600;font-size:14px">Residente en Distrito Centro</span><div class="seg" id="p-res"><button type="button" data-v="0" class="' + (u.resident ? '' : 'on') + '">No</button><button type="button" data-v="1" class="' + (u.resident ? 'on' : '') + '">Sí</button></div></div>' +
+    '<label class="f" for="p-walk" style="margin-top:14px">Máximo que quiero caminar: <span id="p-wl">' + (u.maxWalk || 15) + ' min</span><input type="range" id="p-walk" min="3" max="20" step="1" value="' + (u.maxWalk || 15) + '"></label>' +
+    '<div id="p-geo-box">' + geoProfileHtml() + '</div>' +
+    '<div class="kpis" style="margin-top:14px"><div class="kpi"><big>' + (u.searches || 0) + '</big><span>búsquedas</span></div><div class="kpi hi"><big>' + Math.round(u.saved || 0) + '</big><span>min ahorrados</span></div></div>' +
+    '<div class="row"><button class="btn" data-m="close">Guardar</button><button class="btn sec" id="p-out">Cerrar sesión</button></div>');
+  const sel = id => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); save(); }; };
+  const save = () => userPatch(c => { c.label = $('#p-label .on').dataset.v; c.resident = $('#p-res .on').dataset.v === '1'; c.maxWalk = +$('#p-walk').value; });
+  sel('#p-label'); sel('#p-res'); $('#p-walk').oninput = () => { $('#p-wl').textContent = $('#p-walk').value + ' min'; }; $('#p-walk').onchange = save;
+  $('#p-out').onclick = () => { closeModal(); logout(); };
+  const geoRefresh = () => setTimeout(() => { const b = $('#p-geo-box'); if (b) { b.innerHTML = geoProfileHtml(); geoBtn(); } }, 600);
+  const geoBtn = () => {
+    $('#p-geo').onclick = () => {
+      if (geoActive()) { geoStop(); geoSet({ok: false, until: Date.now() + GEO_TTL}); toast('Has dejado de compartir tu ubicación'); }
+      else { closeModal(); geoGrant(); return; }
+      geoRefresh(); };
+    const re = $('#p-geo-re'); if (re) re.onclick = () => { closeModal(); geoStart(); };
+  };
+  geoBtn();
+});
+
+/* ---------- login ---------- */
+$('#l-label').innerHTML = LABELS.map((l, i) => '<button type="button" data-v="' + l.v + '" class="' + (i === 2 ? 'on' : '') + '">' + l.t + '</button>').join('');
+for (const id of ['#l-label', '#l-res']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); });
+$('#l-name').addEventListener('input', () => { const a = norm($('#l-name').value.trim()) === 'admin', ex = Store.users[norm($('#l-name').value.trim()).replace(/[^a-z0-9_.-]/g, '')];
+  $('#l-pinw').style.display = 'none'; $('#l-extra').style.display = a || ex ? 'none' : 'grid'; $('#l-err').textContent = ex && !a ? 'Bienvenido de nuevo: entrarás con tu perfil guardado.' : ''; });
+$('#f-login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const raw = $('#l-name').value.trim(), id = norm(raw).replace(/[^a-z0-9_.-]/g, '');
+  if (id.length < 3) { $('#l-err').textContent = 'El nombre necesita al menos 3 letras o números.'; return; }
+  if (id === 'admin') { login('admin'); show('admin'); return; }
+  let u = Store.users[id];
+  if (u && u.blocked) { $('#l-err').textContent = 'Esta cuenta está bloqueada por el administrador.'; return; }
+  if (!u) { u = {id, name: raw.slice(0, 24), label: $('#l-label .on').dataset.v, resident: $('#l-res .on').dataset.v === '1', maxWalk: 15, created: Date.now(), lastSeen: Date.now(), searches: 0, saved: 0, choices: {}, reports: 0}; Store.putUser(u); }
+  else userPatch(() => {});
+  login(id); show('map');
+});
+/* desplegable de acceso rápido con los usuarios ya creados (más recientes primero) */
+function renderPick() {
+  const us = Object.values(Store.users).filter(u => !u.blocked).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+  const LBL = Object.fromEntries(LABELS.map(l => [l.v, l.t]));
+  $('#l-pick').innerHTML = '<option value="">Elige un usuario ya creado…</option>' +
+    us.map(u => '<option value="' + esc(u.id) + '">' + esc(u.name) + ' · etiqueta ' + esc(LBL[u.label] || u.label || '') + '</option>').join('') +
+    '<option value="admin">admin · administrador</option>';
+  $('#l-namet').textContent = us.length ? 'O crea un usuario nuevo' : 'Nombre de usuario';
+}
+$('#l-pick').addEventListener('change', () => { const v = $('#l-pick').value; if (!v) return; $('#l-name').value = v; $('#l-name').dispatchEvent(new Event('input')); $('#l-pick').value = ''; $('#f-login').requestSubmit(); });
+Store.subs.add(() => { if ($('#s-login').classList.contains('on')) renderPick(); });
+function login(id) { S.me = id; try { localStorage.setItem('hueco.me', id); } catch (e) {} $('#me').textContent = id === 'admin' ? 'A' : (Store.users[id]?.name || id)[0].toUpperCase(); }
+function logout() { geoStop(); S.me = null; try { localStorage.removeItem('hueco.me'); } catch (e) {} $('#l-name').value = ''; $('#l-pin').value = ''; $('#l-err').textContent = ''; $('#l-pinw').style.display = 'none'; $('#l-extra').style.display = 'grid'; show('login'); }
+function show(n) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === 's-' + n); if (n === 'map') { resize(); renderChips(); renderSheet(); geoInit(); } if (n === 'admin') renderAdmin(); if (n === 'login') renderPick(); }
+
+/* ---------- admin ---------- */
+$('#a-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.admTab = b.dataset.t; [...$('#a-tabs').children].forEach(x => x.classList.toggle('on', x === b)); renderAdmin(); });
+$('#a-map').onclick = () => show('map');
+$('#a-out').onclick = logout;
+const hbars = (rows, fmt = v => v) => { const m = Math.max(1, ...rows.map(r => r[1])); return rows.map(r => '<div class="hb"><span>' + esc(r[0]) + '</span><div class="tr"><i style="width:' + (r[1] / m * 100) + '%"></i></div><em>' + fmt(r[1]) + '</em></div>').join(''); };
+function renderAdmin() {
+  const body = $('#a-body'), us = Object.values(Store.users), t = S.admTab;
+  if (t === 'm') {
+    const sum = f => us.reduce((a, u) => a + (f(u) || 0), 0);
+    const searches = sum(u => u.searches), starts = sum(u => Object.values(u.choices || {}).reduce((a, b) => a + b, 0)), acc = sum(u => u.accepted), saved = sum(u => u.saved);
+    const ch = k => sum(u => Object.entries(u.choices || {}).reduce((a, [kk, v]) => a + (kk[0] === k ? v : 0), 0));
+    const bars = {}; for (const u of us) for (const [k, v] of Object.entries(u.barrios || {})) bars[k] = (bars[k] || 0) + v;
+    const top = Object.entries(bars).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const lab = LABELS.map(l => [l.t, us.filter(u => u.label === l.v).length]);
+    const active = us.filter(u => Date.now() - (u.lastSeen || 0) < 7 * 864e5).length;
+    const rep24 = Store.reports.filter(r => Date.now() - r.ts < 864e5).length;
+    body.innerHTML = '<div class="kpis"><div class="kpi hi"><big>' + us.length + '</big><span>usuarios registrados</span></div><div class="kpi"><big>' + active + '</big><span>activos últimos 7 días</span></div>' +
+      '<div class="kpi"><big>' + searches + '</big><span>búsquedas de destino</span></div><div class="kpi"><big>' + (starts ? Math.round(acc / starts * 100) : 0) + '%</big><span>siguen la recomendación</span></div>' +
+      '<div class="kpi hi"><big>' + Math.round(saved) + '</big><span>minutos ahorrados</span></div><div class="kpi"><big>' + rep24 + '</big><span>reportes comunidad 24 h</span></div></div>' +
+      '<div class="sec"><h3>Opción elegida al empezar</h3>' + hbars([['Ir directo', ch('A')], ['Aparca y camina', ch('B')], ['Parking público', ch('C')]]) + '</div>' +
+      '<div class="sec"><h3>Barrios más buscados</h3>' + (top.length ? hbars(top) : '<p class="note">Aún no hay búsquedas.</p>') + '</div>' +
+      '<div class="sec"><h3>Etiqueta ambiental de los usuarios</h3>' + hbars(lab) + '</div>' +
+      '<p class="note" style="margin-top:18px">' + (Store.db ? 'Datos compartidos: todos los que abren este enlace ven las mismas métricas.' : 'Datos guardados solo en este navegador.') + '</p>';
+    return;
+  }
+  if (t === 'u') {
+    const lst = us.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+    body.innerHTML = '<input class="inp" id="u-q" placeholder="Buscar usuario" aria-label="Buscar usuario"><div class="ul" id="u-l" style="margin-top:12px"></div>';
+    const draw2 = () => { const q = norm($('#u-q').value);
+      $('#u-l').innerHTML = lst.filter(u => norm(u.name).includes(q)).map(u => '<div class="uc"><div><b>' + esc(u.name) + (u.blocked ? ' · bloqueado' : '') + '</b><span>Etiqueta ' + esc((LABELS.find(l => l.v === u.label) || {}).t || '?') + (u.resident ? ' · residente' : '') + ' · ' + (u.searches || 0) + ' búsquedas · ' + Math.round(u.saved || 0) + ' min ahorrados</span><span>Último acceso ' + new Date(u.lastSeen || u.created).toLocaleString('es-ES', {dateStyle: 'short', timeStyle: 'short'}) + '</span></div>' +
+        '<div class="row"><button class="btn sm sec" data-u="' + esc(u.id) + '" data-x="b">' + (u.blocked ? 'Desbloquear' : 'Bloquear') + '</button><button class="btn sm danger" data-u="' + esc(u.id) + '" data-x="d" aria-label="Eliminar">✕</button></div></div>').join('') || '<p class="note">No hay usuarios todavía. Regístrate desde la pantalla de inicio para crear el primero.</p>'; };
+    draw2(); $('#u-q').oninput = draw2;
+    $('#u-l').onclick = e => { const b = e.target.closest('[data-u]'); if (!b) return; const u = Store.users[b.dataset.u]; if (!u) return;
+      if (b.dataset.x === 'b') { Store.putUser({...u, blocked: !u.blocked}); renderAdmin(); }
+      else modal('<h3>¿Eliminar a ' + esc(u.name) + '?</h3><p>Se borran su perfil y sus estadísticas. No se puede deshacer.</p><div class="row"><button class="btn danger" id="del-ok">Eliminar</button><button class="btn sec" data-m="close">Cancelar</button></div>'),
+        $('#del-ok').onclick = async () => { closeModal(); await Store.delUser(u.id); renderAdmin(); toast('Usuario eliminado'); }; };
+    return;
+  }
+  // simulator
+  const c = JSON.parse(JSON.stringify(Store.conf)); c.overrides = c.overrides || {}; c.events = c.events || [];
+  const ft = c.forceTime || {on: false, day: 4, hour: 19};
+  body.innerHTML = '<div class="sec" style="margin-top:0"><h3>Huecos libres en toda la zona</h3><label class="f" for="s-adj">Ajuste global: <span id="s-adjl"></span><input type="range" id="s-adj" min="-60" max="100" step="5" value="' + (c.adj || 0) + '"></label><p class="note">Negativo = menos huecos (más difícil). Se aplica sobre el modelo por hora y barrio.</p></div>' +
+    '<div class="sec"><h3>Fuentes de datos</h3>' + [['ser', 'Estacionamiento regulado (SER)'], ['scouts', 'Coches con cámaras'], ['community', 'Comunidad de usuarios']].map(s => '<label class="sw" for="src-' + s[0] + '"><span>' + s[1] + '</span><input type="checkbox" id="src-' + s[0] + '" ' + (c.sources[s[0]] ? 'checked' : '') + '></label>').join('') + '<p class="note">Cambia la fiabilidad que ve el usuario; la comunidad además corrige el mapa con los reportes de los últimos 20 minutos.</p></div>' +
+    '<div class="sec"><h3>Escenario de hora</h3><label class="sw" for="ft-on"><span>Fijar día y hora para todos</span><input type="checkbox" id="ft-on" ' + (ft.on ? 'checked' : '') + '></label><div class="seg" id="ft-day" style="margin-top:10px">' + DAYS.map((d, i) => '<button type="button" data-v="' + i + '" class="' + (i === +ft.day ? 'on' : '') + '">' + d + '</button>').join('') + '</div><label class="f" for="ft-h" style="margin-top:10px">Hora: <span id="ft-hl"></span><input type="range" id="ft-h" min="0" max="23.5" step=".5" value="' + ft.hour + '"></label></div>' +
+    '<div class="sec"><h3>Eventos</h3>' + c.events.map((e, i) => '<div class="evc"><label class="sw" for="ev-' + i + '"><b>' + esc(e.name) + '</b><input type="checkbox" id="ev-' + i + '" data-e="' + i + '" ' + (e.on ? 'checked' : '') + '></label><label class="f" for="evk-' + i + '">Intensidad <input type="range" id="evk-' + i + '" data-k="' + i + '" min=".2" max="4" step=".2" value="' + e.k + '"></label><label class="f" for="evr-' + i + '">Radio: ' + Math.round(e.r) + ' m<input type="range" id="evr-' + i + '" data-r="' + i + '" min="300" max="3000" step="100" value="' + e.r + '"></label><button class="btn ghost sm" data-ed="' + i + '">Quitar evento</button></div>').join('') +
+    '<div class="evc"><b>Nuevo evento</b><label class="f" for="ne-n" style="margin-top:8px">Nombre<input class="inp" id="ne-n" placeholder="Por ejemplo, Manifestación en Colón"></label><label class="f" for="ne-p" style="margin-top:8px">Lugar (busca un sitio o calle)<input class="inp" id="ne-p" list="ne-dl" placeholder="Plaza de Colón"></label><datalist id="ne-dl"></datalist><button class="btn sm" id="ne-add" style="margin-top:10px">Añadir evento</button></div></div>' +
+    '<div class="sec"><h3>Simular un barrio</h3><div class="g2"><label class="f" for="o-b">Barrio<select class="inp" id="o-b">' + barrioNames.map(b => '<option>' + esc(b) + '</option>').join('') + '</select></label><label class="f" for="o-f">% huecos libres<input class="inp" id="o-f" type="number" min="0" max="100" step="1" placeholder="auto"></label></div><label class="f" for="o-m" style="margin-top:10px">Minutos para aparcar<input class="inp" id="o-m" type="number" min="0" max="60" step="1" placeholder="auto (se calcula del %)"></label><button class="btn sm" id="o-add" style="margin-top:10px">Aplicar al barrio</button>' +
+    Object.entries(c.overrides).map(([b, o]) => '<div class="ovl"><span><b>' + esc(b) + '</b> · ' + (o.free !== '' && o.free != null ? o.free + '% libres' : '') + (o.min !== '' && o.min != null ? ' · ' + o.min + ' min' : '') + '</span><button class="btn ghost sm" data-ob="' + esc(b) + '">Quitar</button></div>').join('') + '</div>' +
+    '<div class="row" style="margin-top:22px"><button class="btn sec" id="s-reset">Restablecer simulación</button><button class="btn" id="s-see">Ver en el mapa</button></div>';
+  const save = () => { Store.putCfg(c); computeHeat(); renderChips(); };
+  const al = () => { $('#s-adjl').textContent = (c.adj > 0 ? '+' : '') + c.adj + '%'; }; al();
+  $('#s-adj').oninput = e => { c.adj = +e.target.value; al(); }; $('#s-adj').onchange = save;
+  for (const k of ['ser', 'scouts', 'community']) $('#src-' + k).onchange = e => { c.sources[k] = e.target.checked; save(); };
+  const fl = () => { $('#ft-hl').textContent = Math.floor(ft.hour) + ':' + (ft.hour % 1 ? '30' : '00'); }; fl();
+  $('#ft-on').onchange = e => { ft.on = e.target.checked; c.forceTime = ft; save(); };
+  $('#ft-day').onclick = e => { const b = e.target.closest('button'); if (!b) return; ft.day = +b.dataset.v; [...$('#ft-day').children].forEach(x => x.classList.toggle('on', x === b)); c.forceTime = ft; save(); };
+  $('#ft-h').oninput = e => { ft.hour = +e.target.value; fl(); }; $('#ft-h').onchange = () => { c.forceTime = ft; save(); };
+  body.querySelectorAll('[data-e]').forEach(el => el.onchange = () => { c.events[+el.dataset.e].on = el.checked; save(); });
+  body.querySelectorAll('[data-k]').forEach(el => el.onchange = () => { c.events[+el.dataset.k].k = +el.value; save(); });
+  body.querySelectorAll('[data-r]').forEach(el => el.onchange = () => { c.events[+el.dataset.r].r = +el.value; save(); renderAdmin(); });
+  body.querySelectorAll('[data-ed]').forEach(el => el.onclick = () => { c.events.splice(+el.dataset.ed, 1); save(); renderAdmin(); });
+  body.querySelectorAll('[data-ob]').forEach(el => el.onclick = () => { delete c.overrides[el.dataset.ob]; save(); renderAdmin(); });
+  $('#ne-p').oninput = () => { const q = norm($('#ne-p').value); if (q.length < 2) return; $('#ne-dl').innerHTML = places.filter(p => p.s.includes(q)).slice(0, 8).map(p => '<option value="' + esc(p.n) + '">').join(''); };
+  $('#ne-add').onclick = () => { const n = $('#ne-n').value.trim(), q = norm($('#ne-p').value.trim()); const p = places.find(x => x.s === q) || places.find(x => q && x.s.includes(q));
+    if (!n || !p) { toast('Pon un nombre y elige un lugar de la lista'); return; } const [la, lo] = toLL(p.x, p.y);
+    c.events.push({id: 'e' + Date.now(), name: n, lat: la, lon: lo, r: 1000, k: 1.5, on: true}); save(); renderAdmin(); toast('Evento añadido'); };
+  $('#o-add').onclick = () => { const b = $('#o-b').value, f = $('#o-f').value, m = $('#o-m').value; if (f === '' && m === '') { toast('Indica % de huecos o minutos'); return; }
+    c.overrides[b] = {free: f === '' ? '' : clamp(+f, 0, 100), min: m === '' ? '' : clamp(+m, 0, 60)}; save(); renderAdmin(); toast('Simulación aplicada a ' + b); };
+  $('#s-reset').onclick = () => { const d = DEFAULT_CFG(); Store.putCfg(d); computeHeat(); renderChips(); renderAdmin(); toast('Simulación restablecida'); };
+  $('#s-see').onclick = () => { show('map'); S.heat = true; renderChips(); const cs = cells.filter(x => x.inside).map(x => [x.x, x.y]); fitPts(cs, 140, 160); };
+}
+
+/* ---------- boot ---------- */
+Store.subs.add(() => { computeHeat(); if ($('#s-admin').classList.contains('on')) { const a = document.activeElement; if (!a || !$('#a-body').contains(a) || a.tagName === 'BUTTON') renderAdmin(); } if ($('#s-map').classList.contains('on')) renderChips(); });
+readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); requestDraw(); });
+new MutationObserver(() => { readColors(); requestDraw(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+computeHeat();
+{ const cs = cells.filter(x => x.inside); let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const x of cs) { a = Math.min(a, x.x); b = Math.min(b, x.y); c = Math.max(c, x.x); d = Math.max(d, x.y); }
+  V.x = (a + c) / 2; V.y = (b + d) / 2 + 900; V.s = .085; }
+$('#loading').remove();
+let saved = null; try { saved = localStorage.getItem('hueco.me'); } catch (e) {}
+if (saved === 'admin') { login('admin'); show('admin'); } else if (saved && Store.users[saved] && !Store.users[saved].blocked) { login(saved); show('map'); } else show('login');
+document.fonts && document.fonts.ready.then(requestDraw);
+
+/* shared database (when the page runs as a published artifact) */
+window.HUECO_DEBUG = () => ({cells, ways, D, plz, vis, plan, S, toW, plazasTxt, DREF, wayAt, GEO, geoCheck, geoGet});
+if (window.claude && window.claude.use) {
+  window.claude.use('db').then(db => {
+    if (!db) return;
+    Store.db = db; $('#l-mode').textContent = 'Solo pedimos un nombre: es un prototipo. Los datos se comparten con quien tenga el enlace.';
+    db.collection('users').onSnapshot(s => { const u = {}; s.docs.forEach(d => { const v = d.data(); if (v && v.id) u[v.id] = {...v}; }); Store.users = u; Store.emit(); }, () => {});
+    db.doc('config/sim').onSnapshot(s => { Store.cfg = s.exists ? JSON.parse(JSON.stringify(s.data())) : null; Store.emit(); }, () => {});
+    db.collection('reports').onSnapshot(s => { Store.reports = s.docs.map(d => ({...d.data()})).filter(r => r && r.ts).sort((a, b) => a.ts - b.ts); Store.emit(); }, () => {});
+  }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
